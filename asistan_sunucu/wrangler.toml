@@ -1,0 +1,22 @@
+name = "yardim-eli-asistan"
+main = "src/index.ts"
+compatibility_date = "2026-12-01"
+compatibility_flags = ["nodejs_compat"]
+
+# Kullanıcı başına mesaj sınırı sayaçları.
+# İlk kurulumda: npx wrangler kv namespace create SINIR  → çıkan id'yi aşağıya yaz.
+[[kv_namespaces]]
+binding = "SINIR"
+id = "99fb2edfaee340a5b64768c5728481ae"
+
+# Cloudflare Workers AI (ücretsiz planda günlük kullanım hakkı; kart yoksa ücret çıkmaz)
+[ai]
+binding = "AI"
+
+[vars]
+# Workers AI model adı (değiştirilebilir)
+MODEL = "@cf/google/gemma-4-26b-a4b-it"
+FIREBASE_PROJE = "yardim-eli-e8c65"
+# Gizli sınır: SINIR_PENCERE_SAAT saat içinde en fazla SINIR_MESAJ mesaj
+SINIR_MESAJ = "100"
+SINIR_PENCERE_SAAT = "5"

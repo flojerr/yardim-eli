@@ -1,0 +1,2162 @@
+<!DOCTYPE html>
+<!-- Yardım Eli yönetici paneli. Çalıştırmak için bu klasörde: python -m http.server 5500 -->
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Yardım Eli – Yönetici Paneli</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root {
+  color-scheme: light;
+  --bg: #f4f6f5;
+  --surface: #ffffff;
+  --ink: #16201e;
+  --muted: #5b6a66;
+  --line: #dce3e0;
+  --accent: #0f766e;
+  --accent-ink: #ffffff;
+  --accent-soft: #e2f1ef;
+  --bekliyor: #b45309;
+  --bekliyor-soft: #fdf0dc;
+  --ilgileniliyor: #1d4ed8;
+  --ilgileniliyor-soft: #e3ecfd;
+  --cozuldu: #15803d;
+  --cozuldu-soft: #dff3e5;
+  --danger: #b91c1c;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    color-scheme: dark;
+    --bg: #0f1514;
+    --surface: #172120;
+    --ink: #e7efed;
+    --muted: #9db0ab;
+    --line: #2a3836;
+    --accent: #2dd4bf;
+    --accent-ink: #062320;
+    --accent-soft: #123430;
+    --bekliyor: #fbbf6a;
+    --bekliyor-soft: #3a2a10;
+    --ilgileniliyor: #8fb4ff;
+    --ilgileniliyor-soft: #16264a;
+    --cozuldu: #6fdc92;
+    --cozuldu-soft: #123320;
+    --danger: #ff8a8a;
+  }
+}
+/* Elle seçilen koyu tema (tema düğmesi) */
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #0f1514;
+  --surface: #172120;
+  --ink: #e7efed;
+  --muted: #9db0ab;
+  --line: #2a3836;
+  --accent: #2dd4bf;
+  --accent-ink: #062320;
+  --accent-soft: #123430;
+  --bekliyor: #fbbf6a;
+  --bekliyor-soft: #3a2a10;
+  --ilgileniliyor: #8fb4ff;
+  --ilgileniliyor-soft: #16264a;
+  --cozuldu: #6fdc92;
+  --cozuldu-soft: #123320;
+  --danger: #ff8a8a;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; }
+body {
+  font-family: "Figtree", system-ui, -apple-system, "Segoe UI", sans-serif;
+  background: var(--bg);
+  color: var(--ink);
+  line-height: 1.5;
+  padding: env(safe-area-inset-top, 0) 0 env(safe-area-inset-bottom, 0);
+}
+[hidden] { display: none !important; }
+button, input, select { font: inherit; color: inherit; }
+button { cursor: pointer; }
+:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+
+/* Giriş */
+.login-wrap { min-height: 100vh; display: grid; place-items: center; padding: 24px; }
+.login {
+  width: 100%; max-width: 380px; background: var(--surface);
+  border: 1px solid var(--line); border-radius: 14px; padding: 28px;
+}
+.login h1 { margin: 0 0 4px; font-size: 1.6rem; }
+.login p { margin: 0 0 20px; color: var(--muted); }
+label { display: block; font-weight: 600; margin: 14px 0 6px; }
+input[type=email], input[type=password], input[type=search], select {
+  width: 100%; padding: 10px 12px; border-radius: 8px;
+  border: 1px solid var(--line); background: var(--bg);
+}
+.btn {
+  border: 1px solid var(--line); background: var(--surface);
+  padding: 8px 14px; border-radius: 8px; font-weight: 600;
+}
+.btn.primary { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
+.btn.danger { color: var(--danger); }
+.btn.small { padding: 4px 10px; font-size: .875rem; }
+.login .btn { width: 100%; margin-top: 20px; padding: 11px; }
+.msg { margin-top: 14px; color: var(--danger); font-size: .95rem; }
+
+/* Uygulama iskeleti */
+.app { display: grid; grid-template-columns: 232px 1fr; min-height: 100vh; }
+.side {
+  background: var(--surface); border-right: 1px solid var(--line);
+  padding: 22px 14px; display: flex; flex-direction: column; gap: 4px;
+  position: sticky; top: 0; height: 100vh;
+}
+.brand { padding: 0 10px 18px; }
+.brand b { display: block; font-size: 1.25rem; }
+.brand span { color: var(--muted); font-size: .9rem; }
+.nav { border: 0; background: none; text-align: left; padding: 10px 12px; border-radius: 8px; font-weight: 500; }
+.nav[aria-current="page"] { background: var(--accent-soft); color: var(--accent); font-weight: 700; }
+.nav .count {
+  float: right; background: var(--bekliyor-soft); color: var(--bekliyor);
+  border-radius: 99px; padding: 0 8px; font-size: .8rem; font-weight: 700;
+}
+.side-foot { margin-top: auto; padding: 12px 10px 0; border-top: 1px solid var(--line); font-size: .875rem; color: var(--muted); }
+.side-foot .btn { margin-top: 8px; width: 100%; }
+main { padding: 28px clamp(16px, 4vw, 40px); min-width: 0; }
+main h2 { margin: 0 0 4px; font-size: 1.5rem; }
+.sub { color: var(--muted); margin: 0 0 22px; }
+
+/* Özet */
+.summary { display: flex; flex-wrap: wrap; gap: 28px 44px; margin-bottom: 26px; }
+.summary div b { display: block; font-size: 2rem; line-height: 1.1; }
+.summary div span { color: var(--muted); font-size: .9rem; }
+.bar { display: flex; height: 18px; border-radius: 9px; overflow: hidden; background: var(--line); margin: 8px 0 10px; }
+.bar i { display: block; height: 100%; }
+.legend { display: flex; flex-wrap: wrap; gap: 6px 18px; font-size: .9rem; color: var(--muted); }
+.legend em { font-style: normal; display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 6px; }
+.cols { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 32px; margin-top: 30px; }
+.cols h3 { margin: 0 0 12px; font-size: 1.05rem; }
+.row { display: grid; grid-template-columns: minmax(90px, 40%) 1fr auto; gap: 10px; align-items: center; margin-bottom: 9px; font-size: .92rem; }
+.row .track { height: 10px; background: var(--line); border-radius: 5px; overflow: hidden; }
+.row .track i { display: block; height: 100%; background: var(--accent); }
+.rank { display: flex; justify-content: space-between; padding: 7px 0; border-bottom: 1px solid var(--line); font-size: .95rem; }
+
+/* Tablolar */
+.tools { display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 16px; }
+.tools input { max-width: 300px; }
+.tools select { width: auto; }
+.table-wrap { overflow-x: auto; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); }
+table { border-collapse: collapse; width: 100%; min-width: 760px; }
+th, td { text-align: left; padding: 11px 14px; border-bottom: 1px solid var(--line); vertical-align: top; }
+th { font-size: .875rem; color: var(--muted); font-weight: 600; background: var(--bg); }
+tr:last-child td { border-bottom: 0; }
+td small { display: block; color: var(--muted); }
+.pill { display: inline-block; padding: 2px 10px; border-radius: 99px; font-size: .85rem; font-weight: 700; }
+.pill.bekliyor { background: var(--bekliyor-soft); color: var(--bekliyor); }
+.pill.ilgileniliyor { background: var(--ilgileniliyor-soft); color: var(--ilgileniliyor); }
+.pill.cozuldu { background: var(--cozuldu-soft); color: var(--cozuldu); }
+.pill.onay_bekliyor { background: #ece3fa; color: #6b3fb3; }
+.pill.inceleme { background: #e3e9ee; color: #44606f; }
+.pill.yayin_red { background: #fbe0de; color: #b3261e; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .pill.onay_bekliyor { background: #2c2147; color: #c4a8ff; } }
+:root[data-theme="dark"] .pill.onay_bekliyor { background: #2c2147; color: #c4a8ff; }
+.pill.yasak { background: #fde3e3; color: #b91c1c; }
+dialog { width: min(520px, 92vw); border: 1px solid var(--line); border-radius: 14px; background: var(--surface); color: var(--ink); padding: 22px; }
+dialog { max-height: 88vh; overflow: auto; }
+dialog.genis { width: min(760px, 94vw); }
+dialog .kutu { padding: 10px 14px 14px; border: 1px solid var(--line); border-radius: 10px; margin-bottom: 12px; }
+dialog .bilgi { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); column-gap: 16px; font-size: .92rem; margin-top: 4px; }
+dialog .form-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); column-gap: 14px; }
+dialog input[type=text], dialog input[type=tel], dialog input[type=number], dialog input[type=email], dialog input[type=datetime-local], dialog textarea {
+  width: 100%; padding: 9px 11px; border-radius: 8px; border: 1px solid var(--line); background: var(--bg); color: var(--ink); font: inherit;
+}
+dialog textarea { resize: vertical; }
+dialog h3 { padding-right: 30px; }
+.xsarma { position: sticky; top: 20px; height: 0; z-index: 10; }
+.xkapat { position: absolute; right: -12px; top: -12px; width: 32px; height: 32px; border-radius: 50%; border: 1px solid var(--line);
+  background: var(--surface); color: var(--ink); font-size: 16px; line-height: 1; cursor: pointer; display: grid; place-items: center; }
+.xkapat:hover { background: var(--line); }
+dialog::backdrop { background: rgba(0, 0, 0, .45); }
+dialog img { max-width: 100%; max-height: 320px; border-radius: 8px; display: block; margin: 8px 0; }
+.acil { color: var(--danger); font-weight: 700; }
+td select { padding: 5px 8px; min-width: 130px; }
+.actions { display: flex; gap: 6px; flex-wrap: wrap; }
+.empty { padding: 40px 16px; text-align: center; color: var(--muted); }
+a { color: var(--accent); }
+
+@media (max-width: 800px) {
+  .app { grid-template-columns: 1fr; }
+  .side { position: static; height: auto; flex-direction: row; flex-wrap: wrap; align-items: center; padding: 12px; border-right: 0; border-bottom: 1px solid var(--line); }
+  .brand { padding: 0 12px 0 0; }
+  .side-foot { margin: 0 0 0 auto; border: 0; padding: 0; text-align: right; }
+  .side-foot .btn { width: auto; margin-top: 4px; }
+  #kullaniciEposta { display: none; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .bar i { transition: width .4s ease; }
+}
+</style>
+<script>
+// Tema: "oto" (bilgisayara göre), "acik", "koyu". Seçim tarayıcıda saklanır; sayfa açılmadan uygulanır.
+(function () {
+  const ETIKET = { oto: "🖥️ Tema: Otomatik", acik: "☀️ Tema: Açık", koyu: "🌙 Tema: Koyu" };
+  function uygula(t) {
+    if (t === "acik") document.documentElement.setAttribute("data-theme", "light");
+    else if (t === "koyu") document.documentElement.setAttribute("data-theme", "dark");
+    else document.documentElement.removeAttribute("data-theme");
+    const b = document.getElementById("temaDugmesi");
+    if (b) b.textContent = ETIKET[t] || ETIKET.oto;
+  }
+  let tema = localStorage.getItem("panelTema") || "oto";
+  uygula(tema);
+  document.addEventListener("DOMContentLoaded", () => {
+    uygula(tema);
+    document.getElementById("temaDugmesi").addEventListener("click", () => {
+      tema = { oto: "acik", acik: "koyu", koyu: "oto" }[tema] || "oto";
+      localStorage.setItem("panelTema", tema);
+      uygula(tema);
+    });
+  });
+})();
+</script>
+</head>
+<body>
+
+<div class="login-wrap" id="girisAlani">
+  <form class="login" id="girisFormu">
+    <h1>Yardım Eli</h1>
+    <p>Yönetici paneline giriş yap.</p>
+    <label for="eposta">E-posta</label>
+    <input type="email" id="eposta" autocomplete="username" required>
+    <label for="sifre">Şifre</label>
+    <input type="password" id="sifre" autocomplete="current-password" required>
+    <button class="btn primary" type="submit" id="girisDugmesi">Giriş yap</button>
+    <div class="msg" id="girisMesaji" role="alert"></div>
+  </form>
+</div>
+
+<div class="app" id="uygulama" hidden>
+  <aside class="side">
+    <div class="brand"><b>Yardım Eli</b><span>Yönetici paneli</span></div>
+    <button class="nav" data-view="ozet">Özet</button>
+    <button class="nav" data-view="yayin">Yayın onayı <span class="count" id="yayinSayi" hidden></span></button>
+    <button class="nav" data-view="cagrilar">Çağrılar <span class="count" id="onaySayi" hidden></span></button>
+    <button class="nav" data-view="kullanicilar">Kullanıcılar <span class="count" id="bekleyenSayi" hidden></span></button>
+    <button class="nav" data-view="basvurular">Gönüllü başvuruları <span class="count" id="basvuruSayi" hidden></span></button>
+    <button class="nav" data-view="sureler">Görev süreleri <span class="count" id="sureSayi" hidden></span></button>
+    <button class="nav" data-view="yardimlar">Yardım onayları <span class="count" id="yardimSayi" hidden></span></button>
+    <button class="nav" data-view="raporlar">Raporlar <span class="count" id="raporSayi" hidden></span></button>
+    <button class="nav" data-view="destek">Destek <span class="count" id="destekSayi" hidden></span></button>
+    <button class="nav" data-view="bildirim">Bildirim gönder</button>
+    <button class="nav" data-view="kayitlar">Kayıtlar (silinen / düzenlenen)</button>
+    <div class="side-foot">
+      <div id="kullaniciEposta"></div>
+      <button class="btn small" id="temaDugmesi" type="button" title="Açık / koyu / otomatik tema">🖥️ Tema: Otomatik</button>
+      <button class="btn small" id="cikisDugmesi">Çıkış yap</button>
+    </div>
+  </aside>
+  <main id="icerik" aria-live="polite"></main>
+</div>
+
+<dialog id="inceleDialog"></dialog>
+
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+import { getAuth, signInWithEmailAndPassword, signOut, onAuthStateChanged }
+  from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+import { getFirestore, collection, doc, getDoc, getDocs, onSnapshot, updateDoc, deleteDoc, query, orderBy, where,
+  writeBatch, increment, serverTimestamp, deleteField, Timestamp, limit }
+  from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+
+const firebaseConfig = {
+  apiKey: "AIzaSyDjbNds15oNOrqA2HQ1SbELjKEPrnjgngE",
+  authDomain: "yardim-eli-e8c65.firebaseapp.com",
+  projectId: "yardim-eli-e8c65",
+  messagingSenderId: "397178784949",
+  appId: "1:397178784949:web:dda4608ee745f1ab2282fc"
+};
+
+const $ = (s) => document.querySelector(s);
+const esc = (v) => String(v ?? "").replace(/[&<>"']/g, (c) =>
+  ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+
+const DURUMLAR = { inceleme: "Yayın onayı bekliyor", yayin_red: "Yayınlanmadı", bekliyor: "Bekliyor", ilgileniliyor: "İlgileniliyor", onay_bekliyor: "Onay bekliyor", cozuldu: "Çözüldü" };
+const ROLLER = { ihbarci: "Kullanıcı", gonullu: "Gönüllü", yonetici: "Yönetici" };
+
+let app, auth, db;
+let benimId = null;
+let cagrilar = [];
+let kullanicilar = [];
+let basvurular = [];
+let raporlar = [];
+let destekler = [];
+let yardimlar = [];
+let fesihler = [];
+let kayitlar = [];
+let yorumlarTum = [];
+let acikYorumCagri = null; // yorumları açık olan çağrı
+let gorunum = "ozet";
+let durumFiltre = "hepsi";
+let arama = "";
+let kapatici = [];
+
+if (firebaseConfig.apiKey.startsWith("BURAYA")) {
+  $("#girisMesaji").textContent = "index.html içindeki apiKey alanını doldurman gerekiyor.";
+} else {
+  app = initializeApp(firebaseConfig);
+  auth = getAuth(app);
+  db = getFirestore(app);
+  onAuthStateChanged(auth, oturumDegisti);
+}
+
+$("#girisFormu").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  if (!auth) return;
+  $("#girisMesaji").textContent = "";
+  $("#girisDugmesi").disabled = true;
+  try {
+    await signInWithEmailAndPassword(auth, $("#eposta").value.trim(), $("#sifre").value);
+  } catch (err) {
+    const kod = err.code || "";
+    $("#girisMesaji").textContent =
+      ["auth/invalid-credential", "auth/wrong-password", "auth/user-not-found"].includes(kod)
+        ? "E-posta veya şifre hatalı."
+        : "Giriş yapılamadı (" + kod + ").";
+  } finally {
+    $("#girisDugmesi").disabled = false;
+  }
+});
+
+$("#cikisDugmesi").addEventListener("click", () => signOut(auth));
+
+async function oturumDegisti(user) {
+  kapatici.forEach((f) => f());
+  kapatici = [];
+  if (!user) {
+    $("#uygulama").hidden = true;
+    $("#girisAlani").hidden = false;
+    return;
+  }
+  try {
+    const snap = await getDoc(doc(db, "users", user.uid));
+    if (!snap.exists() || snap.data().rol !== "yonetici") {
+      await signOut(auth);
+      $("#girisMesaji").textContent = "Bu hesap yönetici değil. Firestore'da users kaydındaki rol alanı \"yonetici\" olmalı.";
+      return;
+    }
+  } catch (err) {
+    await signOut(auth);
+    $("#girisMesaji").textContent = "Yetki kontrol edilemedi: " + (err.code || err.message);
+    return;
+  }
+  benimId = user.uid;
+  $("#kullaniciEposta").textContent = user.email;
+  $("#girisAlani").hidden = true;
+  $("#uygulama").hidden = false;
+  dinle();
+  dinle2();
+  ciz();
+}
+
+function dinle() {
+  kapatici.push(onSnapshot(
+    query(collection(db, "cagrilar"), orderBy("tarih", "desc")),
+    (s) => { cagrilar = s.docs.map((d) => ({ id: d.id, ...d.data() })); ciz(); sureAsimiKontrol(); },
+    hata
+  ));
+  kapatici.push(onSnapshot(
+    collection(db, "users"),
+    (s) => { kullanicilar = s.docs.map((d) => ({ id: d.id, ...d.data() })); ciz(); },
+    hata
+  ));
+}
+
+function dinle2() {
+  kapatici.push(onSnapshot(collection(db, "destek"),
+    (s) => { destekler = s.docs.map((d) => ({ id: d.id, ...d.data() })); ciz(); if (acikDestekId) destekSohbetCiz(); }, hata));
+  kapatici.push(onSnapshot(collection(db, "basvurular"),
+    (s) => { basvurular = s.docs.map((d) => ({ id: d.id, ...d.data() })); ciz(); }, hata));
+  kapatici.push(onSnapshot(collection(db, "raporlar"),
+    (s) => { raporlar = s.docs.map((d) => ({ id: d.id, ...d.data() })); ciz(); }, hata));
+  kapatici.push(onSnapshot(collection(db, "yardimlar"),
+    (s) => { yardimlar = s.docs.map((d) => ({ id: d.id, ...d.data() })); ciz(); }, hata));
+  kapatici.push(onSnapshot(collection(db, "yorumlar"),
+    (s) => {
+      yorumlarTum = s.docs.map((d) => ({ id: d.id, ...d.data() }));
+      if (acikYorumCagri && dlg.open) cagriYorumlari(acikYorumCagri);
+      else if (gorunum === "cagrilar") ciz();
+    }, hata));
+  kapatici.push(onSnapshot(query(collection(db, "kayitlar"), orderBy("tarih", "desc"), limit(500)),
+    (s) => { kayitlar = s.docs.map((d) => ({ id: d.id, ...d.data() })); if (gorunum === "kayitlar") kayitCiz(); }, hata));
+  kapatici.push(onSnapshot(collection(db, "fesihKayitlari"),
+    (s) => { fesihler = s.docs.map((d) => ({ id: d.id, ...d.data() })); }, hata));
+  // Panel açıkken 24 saati dolan görevler dakikada bir kontrol edilir
+  const zamanlayici = setInterval(sureAsimiKontrol, 60 * 1000);
+  kapatici.push(() => clearInterval(zamanlayici));
+}
+
+function hata(err) {
+  $("#icerik").innerHTML = `<p class="msg">Veri okunamadı: ${esc(err.code || err.message)}</p>`;
+}
+
+document.querySelectorAll(".nav").forEach((b) =>
+  b.addEventListener("click", () => { gorunum = b.dataset.view; ciz(); }));
+
+function tarihYaz(ts) {
+  return ts && ts.toDate
+    ? ts.toDate().toLocaleString("tr-TR", { dateStyle: "short", timeStyle: "short" })
+    : "—";
+}
+
+function ciz() {
+  document.querySelectorAll(".nav").forEach((b) => {
+    if (b.dataset.view === gorunum) b.setAttribute("aria-current", "page");
+    else b.removeAttribute("aria-current");
+  });
+
+  const bekleyen = kullanicilar.filter((u) => u.rol === "gonullu" && !u.onayli).length;
+  const sayi = $("#bekleyenSayi");
+  sayi.hidden = bekleyen === 0;
+  sayi.textContent = bekleyen;
+  const onayN = cagrilar.filter((c) => c.durum === "onay_bekliyor").length;
+  const os = $("#onaySayi");
+  os.hidden = onayN === 0;
+  os.textContent = onayN;
+  const bn = basvurular.filter((b) => b.durum === "bekliyor").length;
+  $("#basvuruSayi").hidden = bn === 0;
+  $("#basvuruSayi").textContent = bn;
+  const rn = raporlar.filter((r) => r.durum !== "kapali").length;
+  $("#raporSayi").hidden = rn === 0;
+  $("#raporSayi").textContent = rn;
+  const dn = destekler.filter((d) => d.durum !== "kapali" && (d.sonGonderen === "kullanici" || (!d.sonGonderen && !d.cevap))).length;
+  $("#destekSayi").hidden = dn === 0;
+  $("#destekSayi").textContent = dn;
+  const yn = yardimlar.filter((y) => y.durum === "onay_bekliyor").length;
+  $("#yardimSayi").hidden = yn === 0;
+  $("#yardimSayi").textContent = yn;
+  const yan = cagrilar.filter((c) => c.durum === "inceleme").length;
+  $("#yayinSayi").hidden = yan === 0;
+  $("#yayinSayi").textContent = yan;
+  // Süresi 3 saatten az kalan görevler ve açık ek süre talepleri
+  const sn = cagrilar.filter((c) => c.durum === "ilgileniliyor" && gorevBitis(c) && gorevBitis(c) - Date.now() < 3 * 3600e3).length
+    + destekler.filter((d) => d.konu === "Ek süre talebi" && d.durum !== "kapali").length;
+  $("#sureSayi").hidden = sn === 0;
+  $("#sureSayi").textContent = sn;
+
+  if (gorunum === "ozet") ozetCiz();
+  else if (gorunum === "cagrilar") cagriCiz();
+  else if (gorunum === "basvurular") basvuruCiz();
+  else if (gorunum === "yardimlar") yardimCiz();
+  else if (gorunum === "sureler") sureCiz();
+  else if (gorunum === "yayin") yayinCiz();
+  else if (gorunum === "kayitlar") kayitCiz();
+  else if (gorunum === "raporlar") raporCiz();
+  else if (gorunum === "destek") destekCiz();
+  else if (gorunum === "bildirim") { if (!$("#bGonder")) bildirimCiz(); }
+  else kullaniciCiz();
+}
+
+/* Özet */
+function ozetCiz() {
+  const n = (d) => cagrilar.filter((c) => (c.durum || "bekliyor") === d).length;
+  const toplam = cagrilar.length;
+  const sayilar = { bekliyor: n("bekliyor"), ilgileniliyor: n("ilgileniliyor"), onay_bekliyor: n("onay_bekliyor"), cozuldu: n("cozuldu") };
+  const yuzde = (v) => (toplam ? (v / toplam) * 100 : 0);
+  const gonulluler = kullanicilar.filter((u) => u.rol === "gonullu");
+  const bekleyen = gonulluler.filter((u) => !u.onayli).length;
+  const acil = cagrilar.filter((c) => c.aciliyet === "acil" && c.durum !== "cozuldu").length;
+
+  const kategori = {};
+  cagrilar.forEach((c) => { const k = c.kategori || "Diğer"; kategori[k] = (kategori[k] || 0) + 1; });
+  const kategoriSatir = Object.entries(kategori).sort((a, b) => b[1] - a[1]).map(([k, v]) => `
+    <div class="row"><span>${esc(k)}</span>
+      <span class="track"><i style="width:${yuzde(v)}%"></i></span><b>${v}</b></div>`).join("");
+
+  const liderler = [...gonulluler].sort((a, b) => (b.puan || 0) - (a.puan || 0)).slice(0, 5)
+    .map((u) => `<div class="rank"><span>${esc(u.ad || u.eposta)}</span><b>${u.puan || 0} puan</b></div>`).join("");
+
+  $("#icerik").innerHTML = `
+    <h2>Özet</h2>
+    <p class="sub">Çağrıların ve gönüllülerin anlık durumu.</p>
+    <div class="summary">
+      <div><b>${toplam}</b><span>Toplam çağrı</span></div>
+      <div><b>${sayilar.cozuldu}</b><span>Çözülen</span></div>
+      <div><b>${acil}</b><span>Açık acil çağrı</span></div>
+      <div><b>${sayilar.onay_bekliyor}</b><span>Onay bekleyen çağrı</span></div>
+      <div><b>${gonulluler.length}</b><span>Gönüllü</span></div>
+      <div><b>${bekleyen}</b><span>Onay bekleyen gönüllü</span></div>
+    </div>
+    <h3 style="margin:0">Çağrı durumları</h3>
+    <div class="bar" role="img" aria-label="Çağrı durumu dağılımı">
+      <i style="width:${yuzde(sayilar.bekliyor)}%;background:var(--bekliyor)"></i>
+      <i style="width:${yuzde(sayilar.ilgileniliyor)}%;background:var(--ilgileniliyor)"></i>
+      <i style="width:${yuzde(sayilar.onay_bekliyor)}%;background:#8b5cf6"></i>
+      <i style="width:${yuzde(sayilar.cozuldu)}%;background:var(--cozuldu)"></i>
+    </div>
+    <div class="legend">
+      <span><em style="background:var(--bekliyor)"></em>Bekliyor ${sayilar.bekliyor}</span>
+      <span><em style="background:var(--ilgileniliyor)"></em>İlgileniliyor ${sayilar.ilgileniliyor}</span>
+      <span><em style="background:#8b5cf6"></em>Onay bekliyor ${sayilar.onay_bekliyor}</span>
+      <span><em style="background:var(--cozuldu)"></em>Çözüldü ${sayilar.cozuldu}</span>
+    </div>
+    <div class="cols">
+      <section><h3>Kategoriye göre çağrılar</h3>${kategoriSatir || '<p class="sub">Henüz çağrı yok.</p>'}</section>
+      <section><h3>En çok puanlı gönüllüler</h3>${liderler || '<p class="sub">Henüz gönüllü yok.</p>'}</section>
+    </div>`;
+}
+
+/* Çağrılar */
+function cagriCiz() {
+  const filtreli = cagrilar.filter((c) => {
+    const d = c.durum || "bekliyor";
+    if (durumFiltre !== "hepsi" && d !== durumFiltre) return false;
+    const a = arama.trim().toLowerCase();
+    if (!a) return true;
+    return [c.baslik, c.aciklama, c.adres, c.kategori, c.olusturanAd]
+      .some((v) => String(v || "").toLowerCase().includes(a));
+  });
+
+  const satirlar = filtreli.map((c) => {
+    const d = c.durum || "bekliyor";
+    const harita = c.lat != null && c.lng != null
+      ? `<a href="https://www.google.com/maps?q=${encodeURIComponent(c.lat + "," + c.lng)}" target="_blank" rel="noopener">Haritada aç</a>`
+      : "";
+    return `<tr>
+      <td><b>${esc(c.baslik)}</b>${c.aciliyet === "acil" ? ' <span class="acil">Acil</span>' : ""}
+        <small>${esc(c.kategori)}</small><small>${esc(c.aciklama)}</small></td>
+      <td>${esc(c.adres)}<small>${harita}</small></td>
+      <td>${esc(c.olusturanAd)}<small>${tarihYaz(c.tarih)}</small></td>
+      <td><select data-cagri="${c.id}" aria-label="Durum">
+        ${Object.entries(DURUMLAR).map(([k, v]) => `<option value="${k}" ${k === d ? "selected" : ""}>${v}</option>`).join("")}
+      </select>${c.ustlenenAd ? `<small>Üstlenen: ${esc(c.ustlenenAd)}</small>` : ""}${d === "ilgileniliyor" && gorevBitis(c) ? `<small style="${gorevBitis(c) - Date.now() < 3 * 3600e3 ? "color:var(--danger);font-weight:700" : ""}">Görev süresi: ${kalanSure(gorevBitis(c) - Date.now())}</small>` : ""}${d === "onay_bekliyor" ? `<div style="margin-top:6px"><button class="btn small primary" data-incele="${c.id}">İncele ve onayla</button></div>` : ""}</td>
+      <td><div class="actions"><button class="btn small" data-yorumlar="${c.id}">Yorumlar (${yorumlarTum.filter((y) => y.cagriId === c.id).length})</button><button class="btn small danger" data-sil="${c.id}">Sil</button></div></td>
+    </tr>`;
+  }).join("");
+
+  $("#icerik").innerHTML = `
+    <h2>Çağrılar</h2>
+    <p class="sub">Durumu değiştir ya da uygunsuz çağrıyı sil.</p>
+    <div class="tools">
+      <input type="search" id="aramaKutusu" placeholder="Başlık, adres, kişi ara" value="${esc(arama)}" aria-label="Ara">
+      <select id="durumFiltresi" aria-label="Duruma göre filtrele">
+        <option value="hepsi">Tüm durumlar</option>
+        ${Object.entries(DURUMLAR).map(([k, v]) => `<option value="${k}" ${k === durumFiltre ? "selected" : ""}>${v}</option>`).join("")}
+      </select>
+    </div>
+    <div class="table-wrap">
+      ${filtreli.length ? `<table>
+        <thead><tr><th>Çağrı</th><th>Adres</th><th>Oluşturan</th><th>Durum</th><th></th></tr></thead>
+        <tbody>${satirlar}</tbody></table>`
+        : '<div class="empty">Bu filtreyle eşleşen çağrı yok.</div>'}
+    </div>`;
+
+  const kutu = $("#aramaKutusu");
+  kutu.addEventListener("input", (e) => {
+    arama = e.target.value;
+    const pos = e.target.selectionStart;
+    cagriCiz();
+    const yeni = $("#aramaKutusu");
+    yeni.focus();
+    yeni.setSelectionRange(pos, pos);
+  });
+  $("#durumFiltresi").addEventListener("change", (e) => { durumFiltre = e.target.value; cagriCiz(); });
+}
+
+/* Çağrı yorumları: kim yazdı, sil */
+function cagriYorumlari(cagriId) {
+  const c = cagrilar.find((x) => x.id === cagriId);
+  const ms = (y) => y.tarih?.toMillis?.() || Number.MAX_SAFE_INTEGER;
+  const hepsi = yorumlarTum.filter((y) => y.cagriId === cagriId).sort((a, b) => ms(a) - ms(b));
+  const idler = new Set(hepsi.map((y) => y.id));
+  const ustu = (y) => (y.ustYorumId && idler.has(y.ustYorumId) ? y.ustYorumId : "");
+  const sirali = [];
+  hepsi.filter((y) => !ustu(y)).forEach((a) => { sirali.push([a, false]); hepsi.filter((y) => ustu(y) === a.id).forEach((y) => sirali.push([y, true])); });
+  const satir = ([y, cevap]) => {
+    const u = kullanicilar.find((x) => x.id === y.yazanId);
+    return `<div style="display:flex;gap:10px;justify-content:space-between;align-items:flex-start;border-top:1px solid var(--line);padding:8px 0;${cevap ? "margin-left:28px;" : ""}">
+      <div>
+        <b>${esc(y.yazanAd || kAd(y.yazanId))}</b>${u && u.rol === "yonetici" ? ' <span class="pill yayin_red">Admin</span>' : ""}
+        <small>No: ${esc(u ? u.kimlik || "—" : "silinmiş hesap")}${u && u.eposta ? " · " + esc(u.eposta) : ""} · ${tarihYaz(y.tarih)}</small>
+        <div style="margin-top:4px">${cevap && y.cevaplananAd ? `<b style="color:var(--primary, #2e7d32)">@${esc(y.cevaplananAd)}</b> ` : ""}${esc(y.metin)}</div>
+      </div>
+      <button class="btn small danger" data-cysil="${y.id}">Sil</button>
+    </div>`;
+  };
+  acikYorumCagri = cagriId;
+  dlg.innerHTML = `
+    <h3 style="margin:0 0 4px">Yorumlar · ${esc(c ? c.baslik : "")}</h3>
+    <p class="sub">${hepsi.length} yorum. Silinen yorumlar “Kayıtlar” sayfasına kaydedilir.</p>
+    ${sirali.length ? sirali.map(satir).join("") : '<div class="empty">Bu çağrıya henüz yorum yapılmamış.</div>'}
+    <div class="actions" style="margin-top:12px"><button class="btn" data-kapat>Kapat</button></div>`;
+  dlg.classList.add("genis");
+  if (!dlg.open) dlg.showModal();
+}
+/* Kayıtlar: silinen ve düzenlenen veriler (silinemez) */
+const KAYIT_ISLEM = {
+  silme: ["Silme", "yayin_red"], duzenleme: ["Düzenleme", "onay_bekliyor"], onay: ["Onay", "cozuldu"], red: ["Red", "bekliyor"],
+  yasak: ["Yasak", "yayin_red"], yasak_kaldirma: ["Yasak kaldırma", "cozuldu"], uyari: ["Uyarı", "bekliyor"],
+  uyari_azaltma: ["Uyarı azaltma", "inceleme"], rol: ["Rol değişikliği", "inceleme"], hesap_onayi: ["Hesap onayı", "inceleme"],
+  sure: ["Süre değişikliği", "onay_bekliyor"], yayin: ["Yayın", "cozuldu"],
+};
+const KAYIT_TUR = { cagri: "Çağrı", yorum: "Yorum", kullanici: "Kullanıcı", basvuru: "Başvuru", yardim: "Yardım" };
+let kayitArama = "", kayitIslem = "", kayitTur = "";
+function kayitDeger(v) {
+  if (v == null || v === "") return "—";
+  if (v && v.toDate) return tarihYaz(v);
+  if (typeof v === "object") return `<code style="white-space:pre-wrap">${esc(JSON.stringify(v, (k, x) => (x && x.seconds !== undefined && x.nanoseconds !== undefined ? new Date(x.seconds * 1000).toLocaleString("tr-TR") : x), 2))}</code>`;
+  return esc(String(v));
+}
+function kayitCiz() {
+  const ara = kayitArama.toLocaleLowerCase("tr");
+  const liste = kayitlar.filter((k) => (!kayitIslem || k.islem === kayitIslem) && (!kayitTur || k.tur === kayitTur)
+    && (!ara || [k.baslik, k.not, kAd(k.yapanId), k.hedefId].join(" ").toLocaleLowerCase("tr").includes(ara)));
+  const secenek = (obj, sec) => Object.entries(obj).map(([v, e]) => `<option value="${v}" ${v === sec ? "selected" : ""}>${esc(Array.isArray(e) ? e[0] : e)}</option>`).join("");
+  const satirlar = liste.map((k) => {
+    const [ad, sinif] = KAYIT_ISLEM[k.islem] || [k.islem, "bekliyor"];
+    return `<tr>
+      <td>${tarihYaz(k.tarih)}</td>
+      <td><b>${esc(kAd(k.yapanId))}</b><small>${k.kaynak === "panel" ? "Yönetici paneli" : "Uygulama"}</small></td>
+      <td><span class="pill ${sinif}">${esc(ad)}</span><small>${esc(KAYIT_TUR[k.tur] || k.tur)}</small></td>
+      <td>${esc(k.baslik)}${k.not ? `<small>${esc(k.not)}</small>` : ""}</td>
+      <td>${k.eski || k.yeni ? `<button class="btn small" data-kayit="${k.id}">Ayrıntı</button>` : ""}</td>
+    </tr>`;
+  }).join("");
+  $("#icerik").innerHTML = `<h2>Silinen ve düzenlenen veriler</h2>
+    <p class="sub">Uygulamada ve panelde silinen, düzenlenen ve yönetici işlemi görenlerin kaydı (son 500). Kayıtlar kimse tarafından silinemez ya da değiştirilemez; silinen verinin son hâli “Ayrıntı”da durur (fotoğraflar hariç).</p>
+    <div class="tools">
+      <input type="search" id="kayitAramaKutusu" placeholder="Başlık, kişi, not ara" value="${esc(kayitArama)}" aria-label="Kayıt ara">
+      <select id="kayitIslemSec" aria-label="İşlem"><option value="">Tüm işlemler</option>${secenek(KAYIT_ISLEM, kayitIslem)}</select>
+      <select id="kayitTurSec" aria-label="Tür"><option value="">Tüm türler</option>${secenek(KAYIT_TUR, kayitTur)}</select>
+    </div>
+    <div class="table-wrap">${liste.length ? `<table><thead><tr><th>Tarih</th><th>Yapan</th><th>İşlem</th><th>Kayıt</th><th></th></tr></thead><tbody>${satirlar}</tbody></table>` : '<div class="empty">Kayıt yok.</div>'}</div>`;
+  $("#kayitAramaKutusu").addEventListener("input", (e) => {
+    kayitArama = e.target.value;
+    const pos = e.target.selectionStart;
+    kayitCiz();
+    const yeni = $("#kayitAramaKutusu");
+    yeni.focus();
+    yeni.setSelectionRange(pos, pos);
+  });
+  $("#kayitIslemSec").addEventListener("change", (e) => { kayitIslem = e.target.value; kayitCiz(); });
+  $("#kayitTurSec").addEventListener("change", (e) => { kayitTur = e.target.value; kayitCiz(); });
+}
+function kayitDetay(id) {
+  const k = kayitlar.find((x) => x.id === id);
+  if (!k) return;
+  const anahtarlar = [...new Set([...Object.keys(k.eski || {}), ...Object.keys(k.yeni || {})])].filter((a) => a !== "id");
+  const iki = k.eski && k.yeni;
+  dlg.innerHTML = `
+    <h3 style="margin:0 0 4px">${esc(k.baslik)}</h3>
+    <p class="sub">${tarihYaz(k.tarih)} · ${esc(kAd(k.yapanId))} · ${esc((KAYIT_ISLEM[k.islem] || [k.islem])[0])}${k.not ? " · " + esc(k.not) : ""}</p>
+    <div class="table-wrap"><table><thead><tr><th>Alan</th>${iki ? "<th>Eski</th><th>Yeni</th>" : `<th>${k.eski ? "Silinen / önceki değer" : "Yeni değer"}</th>`}</tr></thead><tbody>
+      ${anahtarlar.map((a) => `<tr><td><b>${esc(a)}</b></td>${iki ? `<td>${kayitDeger(k.eski[a])}</td><td>${kayitDeger(k.yeni[a])}</td>` : `<td>${kayitDeger((k.eski || k.yeni)[a])}</td>`}</tr>`).join("")}
+    </tbody></table></div>
+    <div class="actions" style="margin-top:12px"><button class="btn" data-kapat>Kapat</button></div>`;
+  dlg.classList.add("genis");
+  dlg.showModal();
+}
+$("#icerik").addEventListener("click", (e) => {
+  const b = e.target.closest("button[data-kayit]");
+  if (b && gorunum === "kayitlar") kayitDetay(b.dataset.kayit);
+});
+
+/* Kullanıcılar */
+let kullaniciArama = "";
+let kullaniciSirala = "ad";
+function kullaniciCiz() {
+  const rs = raporSayilari();
+  const bv = Object.fromEntries(basvurular.map((x) => [x.id, x]));
+  const q = kullaniciArama.trim().toLocaleLowerCase("tr");
+  const filtreli = kullanicilar.filter((u) => !q ||
+    [u.ad, u.soyad, u.gorunenAd, u.eposta, u.telefon, u.kimlik, bv[u.id]?.tc].some((v) => String(v || "").toLocaleLowerCase("tr").includes(q)));
+  const sirali = [...filtreli].sort((a, b) => {
+    if (kullaniciSirala === "uyari") return (b.uyariSayisi || 0) - (a.uyariSayisi || 0) || String(a.ad || "").localeCompare(String(b.ad || ""), "tr");
+    if (kullaniciSirala === "rapor") return (rs.kisi[b.id] || 0) - (rs.kisi[a.id] || 0) || String(a.ad || "").localeCompare(String(b.ad || ""), "tr");
+    const ao = a.yasakli ? 0 : a.rol === "gonullu" && !a.onayli ? 1 : 2;
+    const bo = b.yasakli ? 0 : b.rol === "gonullu" && !b.onayli ? 1 : 2;
+    return ao - bo || String(a.ad || "").localeCompare(String(b.ad || ""), "tr");
+  });
+
+  const satirlar = sirali.map((u) => {
+    const ben = u.id === benimId;
+    const b = bv[u.id];
+    const rozetler = [];
+    if (u.yasakli) rozetler.push(`<span class="pill yasak">Uygulamadan yasaklı</span>`);
+    // Hesap onayı: alanı olmayan eski hesaplar onaylı sayılır
+    if (u.rol !== "yonetici") rozetler.push(hesapOnayliMi(u)
+      ? `<span class="pill cozuldu" title="E-posta doğrulandı ya da yönetici onayladı">Onaylı hesap</span>`
+      : `<span class="pill bekliyor" title="${u.hesapOnayKaldirildi ? "Onayı yönetici kaldırdı" : "E-posta henüz doğrulanmadı"}">${u.hesapOnayKaldirildi ? "Onay kaldırıldı" : "Onaysız hesap"}</span>`);
+    if (b && b.durum === "yasaklandi") rozetler.push(`<span class="pill yasak">Gönüllülükten yasaklı</span>`);
+    if (u.uyariSayisi > 0) rozetler.push(`<span class="pill ${u.uyariSayisi >= 3 ? "yasak" : "bekliyor"}" title="${esc(u.sonUyari)}">Uyarı: ${u.uyariSayisi}</span>`);
+    if (rs.kisi[u.id] > 0) rozetler.push(`<span class="pill ${rs.kisi[u.id] >= 3 ? "yasak" : "bekliyor"}" title="Çağrıları hakkında gelen toplam rapor">Raporlanma: ${rs.kisi[u.id]} (${rs.kisiCagri[u.id].size} çağrı)</span>`);
+    if (u.fesihSayisi > 0) rozetler.push(`<span class="pill bekliyor" title="3 çağrı bırakma sonucu gönüllülük feshedildi">Gönüllülüğü daha önce feshedildi${u.fesihSayisi > 1 ? " (" + u.fesihSayisi + "×)" : ""}</span>`);
+    let gonulluHucre = "—";
+    if (u.rol === "gonullu") {
+      gonulluHucre = u.onayli
+        ? `<span class="pill cozuldu">Onaylı</span> <small>Bırakılan çağrı: ${u.birakma || 0}/3</small> <button class="btn small" data-onay="${u.id}" data-deger="false">Gönüllülüğü kaldır</button>`
+        : `<span class="pill bekliyor">Onay bekliyor</span> <button class="btn small primary" data-onay="${u.id}" data-deger="true">Onayla</button>`;
+    }
+    if (b && b.durum === "yasaklandi") gonulluHucre += ` <button class="btn small" data-byaskal="${u.id}">Gönüllülük yasağını kaldır</button>`;
+    else if (u.rol !== "yonetici" && !ben) gonulluHucre += ` <button class="btn small danger" data-byas="${u.id}">Gönüllülükten yasakla</button>`;
+    const onayDugme = ben || u.rol === "yonetici" ? "" : (hesapOnayliMi(u)
+      ? `<button class="btn small" data-honay="${u.id}" data-deger="false" title="Kullanıcı çağrı açamaz, yorum yapamaz">Hesap onayını kaldır</button> `
+      : `<button class="btn small primary" data-honay="${u.id}" data-deger="true">Hesabı onayla</button> `);
+    const hesapDugme = onayDugme + (ben || u.rol === "yonetici" ? "" : (u.yasakli
+      ? `<button class="btn small primary" data-hkal="${u.id}">Yasağı kaldır</button>`
+      : `<button class="btn small danger" data-hyas="${u.id}">Uygulamadan yasakla</button>`) +
+      (ben || u.rol === "yonetici" ? "" : ` <button class="btn small" data-uyari="${u.id}">Uyarı ver</button>${u.uyariSayisi > 0 ? ` <button class="btn small" data-uyaz="${u.id}" title="Uyarı sayısını 1 azalt">Uyarı −1</button>` : ""} <button class="btn small danger" data-hsil="${u.id}">Hesabı sil</button>`));
+    return `<tr>
+      <td><b>${esc([u.ad, u.soyad].filter(Boolean).join(" ") || "(adsız)")}</b>${ben ? " (sen)" : ""}<small>No: <b>${esc(u.kimlik || "—")}</b></small><small>${esc(u.eposta)}</small>${u.telefon ? `<small>${esc(u.telefon)}</small>` : ""}${rozetler.length ? `<div style="margin-top:4px;display:flex;gap:4px;flex-wrap:wrap">${rozetler.join("")}</div>` : ""}${u.yasakli ? `<small>Yasak: ${tarihYaz(u.yasakTarih)} · ${esc(u.yasakSebep)}</small>` : ""}<div style="margin-top:6px"><button class="btn small primary" data-kdetay="${u.id}">Ayrıntılar / düzenle</button></div></td>
+      <td><select data-rol="${u.id}" ${ben ? "disabled" : ""} aria-label="Rol">
+        ${Object.entries(ROLLER).map(([k, v]) => `<option value="${k}" ${k === u.rol ? "selected" : ""}>${v}</option>`).join("")}
+      </select></td>
+      <td>${u.puan || 0}</td>
+      <td><div class="actions">${gonulluHucre}</div></td>
+      <td><div class="actions">${hesapDugme}</div></td>
+    </tr>`;
+  }).join("");
+
+  $("#icerik").innerHTML = `
+    <h2>Kullanıcılar</h2>
+    <p class="sub">Ad, e-posta, telefon ya da 8 haneli kullanıcı numarasıyla ara. Numaranın son 4 hanesi hesabın açıldığı ay ve yıldır (AAYY).</p>
+    <div class="tools"><input type="search" id="kullaniciAramaKutusu" placeholder="Ad, e-posta, telefon, no ara" value="${esc(kullaniciArama)}" aria-label="Kullanıcı ara">
+      <select id="kullaniciSirala" aria-label="Sırala"><option value="ad" ${kullaniciSirala === "ad" ? "selected" : ""}>Sıra: varsayılan</option><option value="rapor" ${kullaniciSirala === "rapor" ? "selected" : ""}>En çok raporlananlar</option><option value="uyari" ${kullaniciSirala === "uyari" ? "selected" : ""}>En çok uyarı alanlar</option></select></div>
+    <div class="table-wrap">
+      ${sirali.length ? `<table>
+        <thead><tr><th>Kullanıcı</th><th>Rol</th><th>Puan</th><th>Gönüllülük</th><th>Hesap</th></tr></thead>
+        <tbody>${satirlar}</tbody></table>`
+        : '<div class="empty">Eşleşen kullanıcı yok.</div>'}
+    </div>`;
+  $("#kullaniciAramaKutusu").addEventListener("input", (e) => {
+    kullaniciArama = e.target.value;
+    const pos = e.target.selectionStart;
+    kullaniciCiz();
+    const y = $("#kullaniciAramaKutusu");
+    y.focus(); y.setSelectionRange(pos, pos);
+  });
+}
+
+/* İşlemler */
+$("#icerik").addEventListener("change", async (e) => {
+  const t = e.target;
+  try {
+    if (t.dataset.cagri) {
+      await updateDoc(doc(db, "cagrilar", t.dataset.cagri), { durum: t.value });
+    } else if (t.id === "raporSirala") {
+      raporSirala = t.value; raporCiz();
+    } else if (t.id === "kullaniciSirala") {
+      kullaniciSirala = t.value; kullaniciCiz();
+    } else if (t.dataset.rol) {
+      if (t.value === "ihbarci") await gonulluluguKaldir(t.dataset.rol);
+      else if (t.value === "gonullu") await gonulluYap(t.dataset.rol);
+      else await updateDoc(doc(db, "users", t.dataset.rol), { rol: t.value });
+    }
+  } catch (err) {
+    alert("Kaydedilemedi: " + (err.code || err.message));
+  }
+});
+
+$("#icerik").addEventListener("click", async (e) => {
+  const b = e.target.closest("button");
+  if (!b) return;
+  try {
+    if (b.dataset.yorumlar) {
+      cagriYorumlari(b.dataset.yorumlar);
+    } else if (b.dataset.sil) {
+      if (confirm("Bu çağrı kalıcı olarak silinsin mi?")) {
+        const ops = await cagriBagliSil([b.dataset.sil]);
+        ops.push((x) => x.delete(doc(db, "cagrilar", b.dataset.sil)));
+        const sc = cagrilar.find((x) => x.id === b.dataset.sil);
+        ops.push(kayitOp("silme", "cagri", b.dataset.sil, sc ? sc.baslik : "", { eski: sc, not: "Yönetici panelden sildi" }));
+        await topluYaz(ops);
+      }
+    } else if (b.dataset.kdetay) {
+      kullaniciDetay(b.dataset.kdetay);
+    } else if (b.dataset.hyas) {
+      hesapYasakDialog(b.dataset.hyas);
+    } else if (b.dataset.uyari) {
+      const sebep = prompt("Uyarı sebebi (kullanıcıya gösterilir):");
+      if (sebep && sebep.trim()) await uyariVer(b.dataset.uyari, sebep.trim(), null);
+    } else if (b.dataset.uyaz) {
+      await uyariAzalt(b.dataset.uyaz);
+    } else if (b.dataset.hsil) {
+      hesapSilDialog(b.dataset.hsil);
+    } else if (b.dataset.hkal) {
+      if (confirm("Kullanıcının uygulama yasağı kaldırılsın mı?")) await hesapYasakKaldir(b.dataset.hkal);
+    } else if (b.dataset.byaskal) {
+      if (confirm("Gönüllülük yasağı kaldırılsın mı? Kişi yeniden başvurabilir.")) await basvuruYasakKaldir(b.dataset.byaskal);
+    } else if (b.dataset.honay) {
+      if (b.dataset.deger === "true") await hesapOnayla(b.dataset.honay, true);
+      else if (confirm("Hesap onayı kaldırılsın mı? Kullanıcı çağrı açamaz, yorum yapamaz ve e-postasını doğrulasa bile kendini yeniden onaylayamaz.")) await hesapOnayla(b.dataset.honay, false);
+    } else if (b.dataset.onay) {
+      if (b.dataset.deger === "true") await gonulluYap(b.dataset.onay);
+      else if (confirm("Bu kişinin gönüllülüğü kaldırılsın mı? Kişi yeniden başvurabilir.")) await gonulluluguKaldir(b.dataset.onay);
+    }
+  } catch (err) {
+    alert("İşlem yapılamadı: " + (err.code || err.message));
+  }
+});
+
+/* Onay akışı */
+const BONUSLAR = [
+  { anahtar: "durust", etiket: "Dürüst", puan: 3 },
+  { anahtar: "duzenli", etiket: "Düzenli", puan: 3 },
+  { anahtar: "hizli", etiket: "Hızlı", puan: 2 },
+  { anahtar: "guleryuz", etiket: "Güler yüzlü", puan: 2 },
+  { anahtar: "ekemek", etiket: "Ekstra emek verdi", puan: 5 },
+];
+const TEMEL_PUAN = 10;
+const dlg = $("#inceleDialog");
+// Her pop-up'ın sağ üstüne, kaydırınca da yerinde kalan çarpı ekler
+new MutationObserver(() => {
+  if (!dlg.querySelector(":scope > .xsarma")) {
+    dlg.insertAdjacentHTML("afterbegin", '<div class="xsarma"><button class="xkapat" data-kapat aria-label="Kapat" title="Kapat">✕</button></div>');
+  }
+}).observe(dlg, { childList: true });
+function incele(id) {
+  const c = cagrilar.find((x) => x.id === id);
+  if (!c) return;
+  dlg.innerHTML = `
+    <h3 style="margin:0 0 4px">${esc(c.baslik)}</h3>
+    <p class="sub" style="margin-bottom:8px">Yardım sever: ${esc(c.ustlenenAd)} · ${tarihYaz(c.tamamlamaTarih)}</p>
+    ${c.tamamlamaFoto ? `<img alt="Yapılan iş" src="data:image/jpeg;base64,${esc(c.tamamlamaFoto)}">` : '<p class="sub">Fotoğraf eklenmemiş.</p>'}
+    <p>${esc(c.tamamlamaAciklama)}</p>
+    <div style="margin:12px 0;padding:10px 12px;border:1px solid var(--line);border-radius:10px">
+      <b>Ekstra puan</b>
+      ${BONUSLAR.map((x) => `<label style="display:flex;gap:8px;align-items:center;font-weight:500;margin:6px 0"><input type="checkbox" data-bonus="${x.anahtar}"> ${x.etiket} +${x.puan}</label>`).join("")}
+      <p class="sub" style="margin:8px 0 0">Toplam verilecek puan: <b id="toplamPuan">${TEMEL_PUAN}</b></p>
+    </div>
+    <label for="redNotu">Reddedersen gönüllüye not (isteğe bağlı)</label>
+    <input type="search" id="redNotu" placeholder="Neden reddedildi?">
+    <div class="actions" style="margin-top:14px">
+      <button class="btn primary" data-onayla="${c.id}">Onayla ve kapat</button>
+      <button class="btn danger" data-reddet="${c.id}">Reddet</button>
+      <button class="btn" data-kapat>Vazgeç</button>
+    </div>`;
+  dlg.showModal();
+}
+$("#icerik").addEventListener("click", (e) => {
+  const f = e.target.closest("img[data-bfoto]");
+  if (f) { fotoBuyut(f.dataset.bfoto); return; }
+  const k = e.target.closest("img[data-bkimlik]");
+  if (k) { fotoBuyut(k.dataset.bkimlik, "kimlikFoto"); return; }
+  const b = e.target.closest("[data-incele]");
+  if (b) incele(b.dataset.incele);
+  if (e.target.closest("#bGonder")) bildirimGonder();
+});
+dlg.addEventListener("input", (e) => {
+  if (e.target.id === "silOnayKutu") {
+    const d = dlg.querySelector("[data-hsilonay]");
+    if (d) d.disabled = e.target.value.trim().toLocaleUpperCase("tr") !== "SİL";
+  }
+});
+dlg.addEventListener("change", () => {
+  const t = BONUSLAR.filter((x) => dlg.querySelector(`[data-bonus="${x.anahtar}"]`)?.checked)
+    .reduce((s2, x) => s2 + x.puan, TEMEL_PUAN);
+  const el = dlg.querySelector("#toplamPuan");
+  if (el) el.textContent = t;
+});
+dlg.addEventListener("click", async (e) => {
+  const b = e.target.closest("button");
+  if (!b) return;
+  try {
+    const notDlg = ($("#redNotu") ? $("#redNotu").value : "").trim();
+    if (b.hasAttribute("data-kapat")) {
+      dlg.close();
+    } else if (b.dataset.kkaydet) {
+      await kullaniciKaydet(b.dataset.kkaydet, b);
+    } else if (b.dataset.byaskal) {
+      if (confirm("Gönüllülük yasağı kaldırılsın mı? Kişi yeniden başvurabilir.")) await basvuruYasakKaldir(b.dataset.byaskal);
+      dlg.close();
+    } else if (b.dataset.hsilonay) {
+      b.disabled = true; b.textContent = "Siliniyor…";
+      await hesapSil(b.dataset.hsilonay);
+      dlg.close();
+    } else if (b.dataset.hyasonay) {
+      const sebep = ($("#hyasSebep")?.value || "").trim() || "Uygulama kurallarının ihlali";
+      b.disabled = true;
+      await hesapYasakla(b.dataset.hyasonay, sebep);
+      dlg.close();
+    } else if (b.dataset.dyaskal) {
+      if (confirm("Kullanıcının uygulama yasağı kaldırılsın mı?")) await hesapYasakKaldir(b.dataset.dyaskal);
+    } else if (b.dataset.dgonder) {
+      await destekGonder(b.dataset.dgonder);
+    } else if (b.dataset.dkapat) {
+      await destekKapat(b.dataset.dkapat);
+    } else if (b.dataset.ruyar || b.dataset.ryas || b.dataset.rysil) {
+      const rid = b.dataset.ruyar || b.dataset.ryas || b.dataset.rysil;
+      const r = raporlar.find((x) => x.id === rid);
+      const sebep = ($("#islemSebep")?.value || "").trim();
+      const sahipId = r ? raporSahibi(r) : "";
+      if (b.dataset.ruyar) {
+        if (!sebep) { alert("Uyarı için bir sebep yaz."); return; }
+        await uyariVer(sahipId, sebep, rid);
+      } else if (b.dataset.ryas) {
+        if (confirm("Kullanıcı uygulamadan yasaklanacak ve açtığı tüm çağrılar silinecek. Emin misin?")) await hesapYasakla(sahipId, sebep || "Uygulama kurallarının ihlali");
+        else return;
+      } else if (r && r.yorumId && confirm("Yorum silinsin mi?")) {
+        await yorumSilKayitli(r.yorumId, "Rapor üzerine yönetici panelden sildi");
+      } else return;
+      await raporDetay(rid);
+    } else if (b.dataset.ysil) {
+      if (confirm("Yorum silinsin mi?")) { await yorumSilKayitli(b.dataset.ysil, "Yönetici panelden sildi"); await raporDetay(acikRaporId); }
+    } else if (b.dataset.rkapat2) {
+      const rr = raporlar.find((x) => x.id === b.dataset.rkapat2);
+      await updateDoc(doc(db, "raporlar", b.dataset.rkapat2), { durum: "kapali", ...(rr && raporTur(rr) === "cagri" ? { cagriSahibiId: raporSahibi(rr), cagriSahibiAd: raporSahibiAd(rr) } : {}) });
+      dlg.close();
+    } else if (b.dataset.rsil2) {
+      const r = raporlar.find((x) => x.id === b.dataset.rsil2);
+      if (r && confirm("Bildirilen çağrı kalıcı olarak silinsin mi?")) { await raporluCagriSil(r); dlg.close(); }
+    } else if (b.dataset.ydonay) {
+      const puan = Math.max(1, Math.min(20, parseInt($("#yPuan")?.value, 10) || YARDIM_PUANI));
+      b.disabled = true;
+      await yardimOnayla(b.dataset.ydonay, puan);
+      dlg.close();
+    } else if (b.dataset.ydred) {
+      await yardimReddet(b.dataset.ydred, notDlg || "Gönderdiğin bilgi yetersiz bulundu, düzeltip tekrar gönder.");
+      dlg.close();
+    } else if (b.dataset.bonay) {
+      await basvuruOnayla(b.dataset.bonay);
+      dlg.close();
+    } else if (b.dataset.bred) {
+      await basvuruReddet(b.dataset.bred, notDlg);
+      dlg.close();
+    } else if (b.dataset.byas) {
+      if (confirm("Bu kişi bir daha gönüllü başvurusu yapamayacak. Emin misin?")) await basvuruYasakla(b.dataset.byas, notDlg);
+      dlg.close();
+    } else if (b.dataset.onayla) {
+      const c = cagrilar.find((x) => x.id === b.dataset.onayla);
+      const secilen = BONUSLAR.filter((x) => dlg.querySelector(`[data-bonus="${x.anahtar}"]`)?.checked);
+      const ekstra = secilen.reduce((t, x) => t + x.puan, 0);
+      const toplam = TEMEL_PUAN + ekstra;
+      const batch = writeBatch(db);
+      batch.update(doc(db, "cagrilar", c.id), {
+        durum: "cozuldu", kapanisTarih: serverTimestamp(), redNotu: deleteField(),
+        bonusPuan: ekstra, bonusEtiketler: secilen.map((x) => x.etiket),
+      });
+      if (c.ustlenenId) {
+        batch.set(doc(db, "gonulluler", c.ustlenenId), { ad: c.ustlenenAd || "", puan: increment(toplam), cozulen: increment(1) }, { merge: true });
+        batch.update(doc(db, "users", c.ustlenenId), { puan: increment(toplam) });
+      }
+      bildirimEkle(batch, c.olusturanId, "Çağrın çözüldü", `“${c.baslik}” çağrın tamamlandı. Yardım severi değerlendirmeyi unutma.`, "cozuldu", { cagriId: c.id });
+      bildirimEkle(batch, c.ustlenenId, "Çağrın onaylandı", `“${c.baslik}” için ${toplam} puan kazandın${ekstra ? ` (ekstra ${ekstra})` : ""}.`, "onay", { cagriId: c.id });
+      const takipciler = await getDocs(query(collection(db, "yildizlar"), where("cagriId", "==", c.id)));
+      takipciler.docs.forEach((d) => {
+        const h = d.data().uid;
+        if (h !== c.olusturanId && h !== c.ustlenenId) bildirimEkle(batch, h, "Takip ettiğin çağrı tamamlandı", `“${c.baslik}” çağrısı çözüldü.`, "cozuldu", { cagriId: c.id });
+      });
+      // Yardıma katılanlar artık katkılarını gönderip puan alabilir
+      yardimlar.filter((y) => y.cagriId === c.id && y.durum === "katildi").forEach((y) =>
+        bildirimEkle(batch, y.uid, "Yardım ettiğin çağrı çözüldü", `“${c.baslik}” çağrısında yaptığın işi fotoğrafla gönder, onaylanınca puan kazan.`, "cozuldu", { cagriId: c.id }));
+      kayitEkle(batch, "onay", "cagri", c.id, `“${c.baslik}” çözüldü olarak onaylandı`, { not: `${c.ustlenenAd || "Gönüllü"}: +${toplam} puan${secilen.length ? " (" + secilen.map((x) => x.etiket).join(", ") + ")" : ""}` });
+      await batch.commit();
+      dlg.close();
+    } else if (b.dataset.reddet) {
+      const not = $("#redNotu").value.trim() || "Yapılan iş yetersiz bulundu, düzeltip tekrar gönder.";
+      const c = cagrilar.find((x) => x.id === b.dataset.reddet);
+      const batch = writeBatch(db);
+      // Düzeltme için gönüllüye yeniden 24 saat verilir
+      batch.update(doc(db, "cagrilar", b.dataset.reddet), { durum: "ilgileniliyor", redNotu: not, ustlenmeTarih: serverTimestamp(), gorevBitis: deleteField(), ekSureNotu: deleteField() });
+      bildirimEkle(batch, c && c.ustlenenId, "Düzeltme istendi", `“${c ? c.baslik : ""}”: ${not}`, "red", { cagriId: b.dataset.reddet });
+      kayitEkle(batch, "red", "cagri", b.dataset.reddet, `“${c ? c.baslik : ""}” için düzeltme istendi`, { not });
+      await batch.commit();
+      dlg.close();
+    }
+  } catch (err) {
+    alert("İşlem yapılamadı: " + (err.code || err.message));
+  }
+});
+
+/* Gönüllü başvuruları ve raporlar */
+const BASVURU_DURUM = { bekliyor: "Bekliyor", onaylandi: "Onaylandı", reddedildi: "Reddedildi", kaldirildi: "Kaldırıldı", yasaklandi: "Yasaklı" };
+function basvuruCiz() {
+  const sirali = [...basvurular].sort((x, y) => (x.durum === "bekliyor" ? 0 : 1) - (y.durum === "bekliyor" ? 0 : 1));
+  const satirlar = sirali.map((b) => `<tr>
+    <td><div style="display:flex;gap:6px">${b.foto ? `<img data-bfoto="${b.id}" alt="Yüz fotoğrafı" title="Büyütmek için tıkla" src="data:image/jpeg;base64,${esc(b.foto)}" style="width:72px;height:72px;object-fit:cover;border-radius:8px;cursor:zoom-in">` : "—"}${b.kimlikFoto ? `<img data-bkimlik="${b.id}" alt="Kimlik kartı" title="Büyütmek için tıkla" src="data:image/jpeg;base64,${esc(b.kimlikFoto)}" style="width:110px;height:72px;object-fit:cover;border-radius:8px;cursor:zoom-in">` : ""}</div></td>
+    <td><b>${esc(b.ad)}</b>${b.kimlikKontrolTarih ? `<small>Kimlik kartıyla doğrulandı · ${tarihYaz(b.kimlikKontrolTarih)}</small>` : ""}<small>${esc(b.yas)} yaş · ${esc(b.cinsiyet)} · ${esc(b.egitim)}</small><small>Tel: ${esc(b.telefon)} · TC kimlik no: ${esc(b.tc)}</small><small>${tarihYaz(b.tarih)}</small></td>
+    <td><span class="pill ${b.durum === "bekliyor" ? "bekliyor" : b.durum === "onaylandi" ? "cozuldu" : b.durum === "yasaklandi" ? "yasak" : "onay_bekliyor"}">${esc(BASVURU_DURUM[b.durum] || b.durum)}</span></td>
+    <td><div class="actions"><button class="btn small" data-binc="${b.id}">İncele</button>${b.durum === "bekliyor" ? `<button class="btn small primary" data-bonay="${b.id}">Onayla</button><button class="btn small danger" data-bred="${b.id}">Reddet</button>` : ""}${b.durum !== "yasaklandi" ? `<button class="btn small danger" data-byas="${b.id}">Yasakla</button>` : `<button class="btn small" data-byaskal="${b.id}">Yasağı kaldır</button>`}</div></td>
+  </tr>`).join("");
+  $("#icerik").innerHTML = `<h2>Gönüllü başvuruları</h2>
+    <p class="sub">Fotoğrafa tıklayarak büyütebilir, İncele ile tüm bilgileri görebilirsin. Kimlik kartındaki ad, TC ve yüzü başvuruyla karşılaştır; kimlik fotoğrafı onay, red ya da yasak sonrası otomatik silinir.</p>
+    <div class="table-wrap">${sirali.length ? `<table><thead><tr><th>Fotoğraf</th><th>Başvuran</th><th>Durum</th><th></th></tr></thead><tbody>${satirlar}</tbody></table>` : '<div class="empty">Henüz başvuru yok.</div>'}</div>`;
+}
+function basvuruIncele(uid) {
+  const b = basvurular.find((x) => x.id === uid);
+  if (!b) return;
+  const liste = (a) => (a && a.length ? a.map(esc).join(", ") : "—");
+  dlg.innerHTML = `
+    <h3 style="margin:0 0 8px">${esc(b.ad)}</h3>
+    <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:flex-start;margin-bottom:10px">
+      ${b.foto ? `<figure style="margin:0;flex:1 1 200px"><img alt="Yüz fotoğrafı" src="data:image/jpeg;base64,${esc(b.foto)}" style="max-height:320px;margin:0 auto"><figcaption class="sub" style="text-align:center">Yüz fotoğrafı</figcaption></figure>` : ""}
+      ${b.kimlikFoto ? `<figure style="margin:0;flex:1 1 280px"><img alt="Kimlik kartı" src="data:image/jpeg;base64,${esc(b.kimlikFoto)}" style="max-height:320px;margin:0 auto"><figcaption class="sub" style="text-align:center">Kimlik kartı ön yüzü</figcaption></figure>`
+        : `<p class="sub" style="flex:1 1 200px">${b.kimlikKontrolTarih ? "Kimlik kartıyla doğrulandı (" + tarihYaz(b.kimlikKontrolTarih) + "); fotoğraf silindi." : "Kimlik kartı fotoğrafı yok."}</p>`}
+    </div>
+    ${b.kimlikFoto ? `<p class="sub" style="margin:0 0 8px">Kontrol et: karttaki ad soyad <b>${esc(b.ad)}</b>, TC <b>${esc(b.tc)}</b> ve yüz fotoğrafı eşleşiyor mu?</p>` : ""}
+    <p class="sub" style="margin:0 0 8px">${esc(b.yas)} yaş · ${esc(b.cinsiyet)} · ${esc(b.egitim)} · ${esc(b.meslek)}</p>
+    <p style="margin:4px 0"><b>Telefon:</b> ${esc(b.telefon)} · <b>TC kimlik no:</b> ${esc(b.tc)}</p>
+    <p style="margin:4px 0"><b>Müsaitlik:</b> ${liste(b.musaitlik)}</p>
+    <p style="margin:4px 0"><b>İlgi alanları:</b> ${liste(b.ilgi)}</p>
+    <p style="margin:4px 0"><b>Araç:</b> ${b.aracVar ? "Var" : "Yok"}</p>
+    <p style="margin:4px 0"><b>Deneyim:</b> ${esc(b.deneyim || "—")}</p>
+    <p style="margin:8px 0"><b>Kendini anlatıyor:</b><br>${esc(b.kendiniAnlat)}</p>
+    <label for="redNotu">Reddederken ya da yasaklarken not (isteğe bağlı)</label>
+    <input type="search" id="redNotu" placeholder="Neden?">
+    <div class="actions" style="margin-top:14px">
+      ${b.durum === "bekliyor" ? `<button class="btn primary" data-bonay="${b.id}">Onayla</button><button class="btn danger" data-bred="${b.id}">Reddet</button>` : ""}
+      ${b.durum !== "yasaklandi" ? `<button class="btn danger" data-byas="${b.id}">Yasakla</button>` : `<button class="btn" data-byaskal="${b.id}">Yasağı kaldır</button>`}
+      
+    </div>`;
+  dlg.showModal();
+}
+function fotoBuyut(id, alan = "foto") {
+  const b = basvurular.find((x) => x.id === id);
+  if (!b || !b[alan]) return;
+  dlg.innerHTML = `<img alt="${alan === "foto" ? "Yüz fotoğrafı" : "Kimlik kartı"}" src="data:image/jpeg;base64,${esc(b[alan])}" style="max-height:78vh;margin:0 auto"><div class="actions" style="margin-top:12px"></div>`;
+  dlg.showModal();
+}
+function bildirimEkle(batch, hedefId, baslik, mesaj, tur = "bilgi", ek = {}) {
+  if (!hedefId) return;
+  batch.set(doc(collection(db, "bildirimler")), {
+    hedefId, baslik, mesaj, tur, cagriId: ek.cagriId || null, destekId: ek.destekId || null,
+    okundu: false, gonderenId: auth.currentUser.uid, tarih: serverTimestamp(),
+  });
+}
+/* Değişiklik kayıtları (kayitlar; kurallar gereği kimse silemez/değiştiremez) */
+// Kayda girecek veriyi sadeleştirir: fotoğraf gibi uzun metinler "[fotoğraf]" olur, deleteField gibi işaretler atılır
+function kayitSade(v) {
+  if (typeof v === "string") return v.length > 1000 ? "[fotoğraf]" : v;
+  if (v == null || typeof v !== "object") return v;
+  if (v instanceof Timestamp) return v;
+  if (Array.isArray(v)) return v.map(kayitSade).filter((x) => x !== undefined);
+  if (Object.getPrototypeOf(v) !== Object.prototype) return undefined;
+  const o = {};
+  for (const [k, x] of Object.entries(v)) { const t = kayitSade(x); if (t !== undefined) o[k] = t; }
+  return o;
+}
+function kayitEkle(batch, islem, tur, hedefId, baslik, ek = {}) {
+  const v = { tarih: serverTimestamp(), kaynak: "panel", yapanId: auth.currentUser.uid, islem, tur, hedefId: hedefId || "", baslik: baslik || "" };
+  if (ek.eski) v.eski = kayitSade(ek.eski);
+  if (ek.yeni) v.yeni = kayitSade(ek.yeni);
+  if (ek.not) v.not = String(ek.not);
+  batch.set(doc(collection(db, "kayitlar")), v);
+}
+const kayitOp = (...a) => (b) => kayitEkle(b, ...a);
+async function kayitYaz(...a) { const b = writeBatch(db); kayitEkle(b, ...a); await b.commit(); }
+function kAd(uid) {
+  const u = kullanicilar.find((x) => x.id === uid);
+  return u ? (u.gorunenAd || [u.ad, u.soyad].filter(Boolean).join(" ") || uid) : (uid || "—");
+}
+// Sadece değişen alanlar: { eski, yeni } ya da null
+function farklar(eski, yeni) {
+  const e = {}, y = {};
+  for (const k of Object.keys(yeni)) {
+    if (JSON.stringify(eski[k] ?? null) !== JSON.stringify(yeni[k] ?? null)) { e[k] = eski[k] ?? null; y[k] = yeni[k] ?? null; }
+  }
+  return Object.keys(y).length ? { eski: e, yeni: y } : null;
+}
+async function yorumSilKayitli(id, not) {
+  const y = await getDoc(doc(db, "yorumlar", id));
+  const batch = writeBatch(db);
+  batch.delete(doc(db, "yorumlar", id));
+  if (y.exists()) {
+    const c = cagrilar.find((x) => x.id === y.data().cagriId);
+    kayitEkle(batch, "silme", "yorum", id, `“${c ? c.baslik : "?"}” çağrısındaki yorum`, { eski: { ...y.data(), cagriBaslik: c ? c.baslik : null }, not });
+  }
+  await batch.commit();
+}
+async function basvuruReddet(uid, not) {
+  const batch = writeBatch(db);
+  batch.update(doc(db, "basvurular", uid), { durum: "reddedildi", redNotu: not || "", kimlikFoto: deleteField() });
+  bildirimEkle(batch, uid, "Gönüllü başvurun reddedildi", not || "Bilgilerini kontrol edip tekrar başvurabilirsin.", "basvuru");
+  kayitEkle(batch, "red", "basvuru", uid, `${kAd(uid)} gönüllü başvurusu reddedildi`, { not });
+  await batch.commit();
+}
+async function basvuruYasakla(uid, not) {
+  const g = await getDoc(doc(db, "gonulluler", uid));
+  const batch = writeBatch(db);
+  batch.update(doc(db, "basvurular", uid), { durum: "yasaklandi", redNotu: not || "", kimlikFoto: deleteField() });
+  batch.update(doc(db, "users", uid), { rol: "ihbarci", onayli: true });
+  if (g.exists()) batch.update(doc(db, "gonulluler", uid), { aktif: false });
+  bildirimEkle(batch, uid, "Gönüllü başvurundan yasaklandın", not || "Bu hesap gönüllü olamaz.", "basvuru");
+  kayitEkle(batch, "yasak", "basvuru", uid, `${kAd(uid)} gönüllülükten yasaklandı`, { not });
+  await batch.commit();
+}
+function destekDurum(d) {
+  if (d.durum === "kapali") return ["Kapalı", "cozuldu"];
+  if (d.sonGonderen === "kullanici" || (!d.cevap && !d.sonGonderen)) return ["Yanıt bekliyor", "bekliyor"];
+  return ["Yanıtlandı", "ilgileniliyor"];
+}
+function destekCiz() {
+  const zaman = (d) => (d.guncelleme || d.tarih)?.toMillis?.() || 0;
+  const sirali = [...destekler].sort((x, y) => (x.durum === "kapali" ? 1 : 0) - (y.durum === "kapali" ? 1 : 0) || zaman(y) - zaman(x));
+  const satirlar = sirali.map((d) => { const [et, sn] = destekDurum(d); return `<tr>
+    <td><b>${esc(d.kullaniciAd)}</b><small>${esc(d.eposta)}</small><small>${tarihYaz(d.tarih)}</small></td>
+    <td><b>${esc(d.konu)}</b><small>${esc(d.sonMesaj || d.mesaj)}</small></td>
+    <td><span class="pill ${sn}">${et}</span></td>
+    <td><button class="btn small primary" data-dac="${d.id}">${d.durum === "kapali" ? "Görüntüle" : "Aç / yanıtla"}</button></td>
+  </tr>`; }).join("");
+  $("#icerik").innerHTML = `<h2>Destek talepleri</h2><p class="sub">Talebi aç, yazışmayı gör ve yanıtla. Sen “Talebi kapat” diyene kadar kullanıcı yeni mesaj yazabilir.</p>
+    <div class="table-wrap">${sirali.length ? `<table><thead><tr><th>Kullanıcı</th><th>Son mesaj</th><th>Durum</th><th></th></tr></thead><tbody>${satirlar}</tbody></table>` : '<div class="empty">Henüz destek talebi yok.</div>'}</div>`;
+}
+let acikDestekId = null, acikDestekKapat = null, acikMesajlar = [];
+function destekSohbetCiz() {
+  const d = destekler.find((x) => x.id === acikDestekId);
+  if (!d || !dlg.open) return;
+  const eski = dlg.querySelector("#dMesajlar");
+  const yaz = $("#dYanit") ? $("#dYanit").value : "";
+  const balon = (metin, admin, z) => `<div style="display:flex;justify-content:${admin ? "flex-end" : "flex-start"};margin:6px 0"><div style="max-width:80%;padding:8px 12px;border-radius:12px;background:${admin ? "var(--accent-soft, #d7efe0)" : "var(--line)"}"><div style="white-space:pre-wrap">${esc(metin)}</div><small style="opacity:.65">${admin ? "Sen" : "Kullanıcı"} · ${tarihYaz(z)}</small></div></div>`;
+  const kapali = d.durum === "kapali";
+  const yasakliKullanici = kullanicilar.find((x) => x.id === d.kullaniciId && x.yasakli);
+  dlg.innerHTML = `
+    <h3 style="margin:0 0 2px">${esc(d.konu)}</h3>
+    <p class="sub" style="margin-bottom:8px">${esc(d.kullaniciAd)} · ${esc(d.eposta)}</p>
+    ${yasakliKullanici ? `<div style="padding:8px 12px;border:1px solid var(--danger);border-radius:10px;margin-bottom:8px"><b style="color:var(--danger)">Hesap yasaklı</b><small style="display:block">${tarihYaz(yasakliKullanici.yasakTarih)} · ${esc(yasakliKullanici.yasakSebep)}</small><button class="btn small primary" style="margin-top:6px" data-dyaskal="${yasakliKullanici.id}">Hesap yasağını kaldır</button></div>` : ""}
+    <div id="dMesajlar" style="max-height:46vh;overflow:auto;padding:4px 2px">
+      ${balon(d.mesaj, false, d.tarih)}
+      ${d.cevap ? balon(d.cevap, true, d.guncelleme) : ""}
+      ${acikMesajlar.map((m) => balon(m.metin, m.gonderen === "admin", m.tarih)).join("")}
+    </div>
+    ${kapali ? '<p class="sub" style="margin-top:10px">Bu talep kapatıldı.</p>' : `
+      <label for="dYanit">Yanıtın</label>
+      <textarea id="dYanit" rows="3" style="width:100%;box-sizing:border-box;font:inherit;padding:8px;border:1px solid var(--line);border-radius:8px;background:var(--surface);color:var(--ink)">${esc(yaz)}</textarea>`}
+    <div class="actions" style="margin-top:12px">
+      ${kapali ? "" : `<button class="btn primary" data-dgonder="${d.id}">Gönder</button><button class="btn danger" data-dkapat="${d.id}">Talebi kapat</button>`}
+      
+    </div>`;
+  const yeni = dlg.querySelector("#dMesajlar");
+  if (yeni) yeni.scrollTop = yeni.scrollHeight;
+}
+function destekAc(id) {
+  if (acikDestekKapat) acikDestekKapat();
+  acikDestekId = id; acikMesajlar = [];
+  acikDestekKapat = onSnapshot(query(collection(db, "destek", id, "mesajlar"), orderBy("tarih")),
+    (s) => { acikMesajlar = s.docs.map((x) => x.data()); destekSohbetCiz(); }, hata);
+  dlg.showModal();
+  destekSohbetCiz();
+}
+dlg.addEventListener("close", () => {
+  if (acikDestekKapat) { acikDestekKapat(); acikDestekKapat = null; acikDestekId = null; }
+});
+async function destekGonder(id) {
+  const d = destekler.find((x) => x.id === id);
+  const y = ($("#dYanit")?.value || "").trim();
+  if (!d || !y) return;
+  $("#dYanit").value = "";
+  const batch = writeBatch(db);
+  batch.set(doc(collection(db, "destek", id, "mesajlar")), { gonderen: "admin", gonderenId: auth.currentUser.uid, metin: y, tarih: serverTimestamp() });
+  batch.update(doc(db, "destek", id), { sonGonderen: "admin", sonMesaj: y, guncelleme: serverTimestamp(), durum: "acik" });
+  bildirimEkle(batch, d.kullaniciId, "Destek talebin yanıtlandı", y, "destek", { destekId: id });
+  await batch.commit();
+}
+async function destekKapat(id) {
+  const d = destekler.find((x) => x.id === id);
+  if (!d || !confirm("Talep kapatılsın mı? Kullanıcı artık yeni mesaj yazamaz.")) return;
+  const batch = writeBatch(db);
+  batch.update(doc(db, "destek", id), { durum: "kapali", guncelleme: serverTimestamp() });
+  bildirimEkle(batch, d.kullaniciId, "Destek talebin kapatıldı", `“${d.konu}” talebin kapatıldı.`, "destek", { destekId: id });
+  await batch.commit();
+}
+function bildirimCiz() {
+  $("#icerik").innerHTML = `<h2>Bildirim gönder</h2><p class="sub">Kullanıcıların uygulamasındaki bildirim merkezine düşer.</p>
+    <div style="max-width:520px">
+      <label for="bHedef">Kime?</label>
+      <select id="bHedef"><option value="hepsi">Tüm kullanıcılar</option><option value="gonullu">Sadece gönüllüler</option><option value="kullanici">Sadece normal kullanıcılar</option>${kullanicilar.map((u) => `<option value="u:${u.id}">${esc(u.gorunenAd || u.ad || u.eposta)}</option>`).join("")}</select>
+      <label for="bBaslik">Başlık</label><input type="search" id="bBaslik">
+      <label for="bMesaj">Mesaj</label><input type="search" id="bMesaj">
+      <button class="btn primary" id="bGonder" style="margin-top:16px">Gönder</button>
+      <p class="sub" id="bSonuc"></p>
+    </div>`;
+}
+async function bildirimGonder() {
+  const h = $("#bHedef").value, baslik = $("#bBaslik").value.trim(), mesaj = $("#bMesaj").value.trim();
+  if (!baslik || !mesaj) { alert("Başlık ve mesaj boş olamaz."); return; }
+  const hedefler = h.startsWith("u:") ? [h.slice(2)]
+    : kullanicilar.filter((u) => u.rol !== "yonetici" && (h === "hepsi" || (h === "gonullu" ? u.rol === "gonullu" : u.rol === "ihbarci"))).map((u) => u.id);
+  if (!hedefler.length) { alert("Hedef kullanıcı bulunamadı."); return; }
+  try {
+    for (let i = 0; i < hedefler.length; i += 400) {
+      const batch = writeBatch(db);
+      hedefler.slice(i, i + 400).forEach((id) => bildirimEkle(batch, id, baslik, mesaj, "duyuru"));
+      await batch.commit();
+    }
+    $("#bSonuc").textContent = hedefler.length + " kullanıcıya gönderildi.";
+    $("#bBaslik").value = "";
+    $("#bMesaj").value = "";
+  } catch (err) {
+    alert("Gönderilemedi: " + (err.code || err.message));
+  }
+}
+let raporSirala = "yeni";
+function raporTur(r) { return r.tur || "cagri"; }
+function raporKonu(r) {
+  const t = raporTur(r);
+  return t === "yorum" ? "y_" + r.yorumId : t === "kullanici" ? "k_" + r.hedefId : r.cagriId;
+}
+function raporSahibi(r) {
+  const t = raporTur(r);
+  if (t === "yorum") return r.yorumYazanId || "";
+  if (t === "kullanici") return r.hedefId || "";
+  return r.cagriSahibiId || (cagrilar.find((c) => c.id === r.cagriId) || {}).olusturanId || "";
+}
+function raporSahibiAd(r) {
+  const t = raporTur(r);
+  if (t === "yorum") return r.yorumYazanAd || "—";
+  if (t === "kullanici") return r.hedefAd || "—";
+  return r.cagriSahibiAd || (cagrilar.find((c) => c.id === r.cagriId) || {}).olusturanAd ||
+    (kullanicilar.find((u) => u.id === raporSahibi(r)) || {}).gorunenAd || "—";
+}
+function raporSayilari() {
+  const cagri = {}, kisi = {}, kisiCagri = {};
+  raporlar.forEach((r) => {
+    const konu = raporKonu(r);
+    cagri[konu] = (cagri[konu] || 0) + 1;
+    const k = raporSahibi(r);
+    if (k) { kisi[k] = (kisi[k] || 0) + 1; (kisiCagri[k] = kisiCagri[k] || new Set()).add(konu); }
+  });
+  return { cagri, kisi, kisiCagri };
+}
+function raporCiz() {
+  const { cagri, kisi, kisiCagri } = raporSayilari();
+  const ms = (r) => r.tarih?.toMillis?.() || 0;
+  const liste = [...raporlar].sort((a, b) => {
+    const ak = (a.durum === "kapali" ? 1 : 0) - (b.durum === "kapali" ? 1 : 0);
+    if (ak) return ak;
+    if (raporSirala === "eski") return ms(a) - ms(b);
+    if (raporSirala === "cok") return (cagri[raporKonu(b)] || 0) - (cagri[raporKonu(a)] || 0) || ms(b) - ms(a);
+    return ms(b) - ms(a);
+  });
+  const satirlar = liste.map((r) => {
+    const sahip = raporSahibi(r);
+    return `<tr>
+    <td><span class="pill ${raporTur(r) === "cagri" ? "ilgileniliyor" : raporTur(r) === "yorum" ? "onay_bekliyor" : "yasak"}">${{ cagri: "Çağrı", yorum: "Yorum", kullanici: "Kullanıcı" }[raporTur(r)]}</span>
+      ${raporTur(r) === "yorum" ? `<div>“${esc(String(r.yorumMetin || "").slice(0, 80))}”</div><small>Çağrı: ${esc(r.cagriBaslik)}</small>` : raporTur(r) === "kullanici" ? `<div><b>${esc(r.hedefAd)}</b></div>` : `<div><b>${esc(r.cagriBaslik)}</b></div>`}
+      <small>Bildiren: ${esc(r.bildirenAd)}</small><small>${tarihYaz(r.tarih)}</small></td>
+    <td>${esc(r.sebep)}<small>${esc(r.aciklama)}</small></td>
+    <td><span class="pill ${(cagri[raporKonu(r)] || 0) > 1 ? "yasak" : "bekliyor"}">${cagri[raporKonu(r)] || 1}× raporlanmış</span>
+      <small>Raporlanan: ${esc(raporSahibiAd(r))}${sahip ? ` · toplam ${kisi[sahip]} rapor (${kisiCagri[sahip].size} çağrı)` : ""}</small></td>
+    <td><span class="pill ${r.durum === "kapali" ? "cozuldu" : "bekliyor"}">${r.durum === "kapali" ? "Kapalı" : "Açık"}</span></td>
+    <td><div class="actions"><button class="btn small primary" data-rdetay="${r.id}">Detay</button>${r.durum === "kapali" ? "" : `${raporTur(r) === "cagri" ? `<button class="btn small danger" data-rsil="${r.id}">Çağrıyı sil</button>` : ""}<button class="btn small" data-rkapat="${r.id}">Raporu kapat</button>`}</div></td>
+  </tr>`; }).join("");
+  const enCok = Object.entries(kisi).sort((a, b) => b[1] - a[1]).slice(0, 5).map(([uid, n]) => {
+    const u = kullanicilar.find((x) => x.id === uid);
+    const rr = raporlar.find((r) => raporSahibi(r) === uid);
+    const ad = u ? ([u.ad, u.soyad].filter(Boolean).join(" ") || u.eposta) : (rr ? raporSahibiAd(rr) : uid);
+    return `<tr><td><b>${esc(ad)}</b>${u && u.kimlik ? `<small>No: ${esc(u.kimlik)}</small>` : ""}</td><td>${n}</td><td>${kisiCagri[uid].size}</td></tr>`;
+  }).join("");
+  $("#icerik").innerHTML = `<h2>Raporlar</h2>
+    <p class="sub">Kullanıcıların sahte ya da uygunsuz diye bildirdiği çağrılar. Toplam ${raporlar.length} rapor.</p>
+    ${enCok ? `<h3 style="margin:14px 0 6px">En çok raporlanan kullanıcılar</h3>
+    <div class="table-wrap" style="margin-bottom:16px"><table><thead><tr><th>Kullanıcı</th><th>Toplam rapor</th><th>Farklı içerik</th></tr></thead><tbody>${enCok}</tbody></table></div>` : ""}
+    <div class="tools"><select id="raporSirala" aria-label="Sırala">
+      <option value="yeni" ${raporSirala === "yeni" ? "selected" : ""}>Rapor tarihi: yeniden eskiye</option>
+      <option value="eski" ${raporSirala === "eski" ? "selected" : ""}>Rapor tarihi: eskiden yeniye</option>
+      <option value="cok" ${raporSirala === "cok" ? "selected" : ""}>En çok raporlanan çağrı</option>
+    </select></div>
+    <div class="table-wrap">${liste.length ? `<table><thead><tr><th>Rapor</th><th>Sebep</th><th>Raporlanma</th><th>Durum</th><th></th></tr></thead><tbody>${satirlar}</tbody></table>` : '<div class="empty">Henüz rapor yok.</div>'}</div>`;
+}
+async function raporluCagriSil(r) {
+  const sahip = raporSahibi(r), ad = raporSahibiAd(r);
+  const ops = await cagriBagliSil([r.cagriId]);
+  // Çağrı silinse de çağrı sahibine ait rapor sayısı kaybolmasın
+  raporlar.filter((x) => x.cagriId === r.cagriId && raporTur(x) === "cagri").forEach((x) =>
+    ops.push((b) => b.update(doc(db, "raporlar", x.id), { durum: "kapali", cagriSahibiId: sahip, cagriSahibiAd: ad })));
+  ops.push((b) => b.delete(doc(db, "cagrilar", r.cagriId)));
+  const rc = cagrilar.find((x) => x.id === r.cagriId);
+  ops.push(kayitOp("silme", "cagri", r.cagriId, rc ? rc.baslik : (r.cagriBaslik || ""), { eski: rc, not: "Raporlanan çağrı yönetici tarafından silindi" }));
+  await topluYaz(ops);
+}
+let acikRaporId = null;
+function satirHtml(e, v) { return `<p style="margin:4px 0"><b>${e}:</b> ${v || "—"}</p>`; }
+function kullaniciKarti(uid, baslik, yedekAd) {
+  const u = kullanicilar.find((x) => x.id === uid);
+  const rs = raporSayilari();
+  if (!u) return `<div style="padding:10px 12px;border:1px solid var(--line);border-radius:10px;margin-bottom:10px"><b>${baslik}</b><p class="sub">${esc(yedekAd || "")} · kullanıcı kaydı bulunamadı (silinmiş olabilir).</p></div>`;
+  const yaptigi = raporlar.filter((x) => x.bildirenId === uid).length;
+  const bv = basvurular.find((x) => x.id === uid);
+  return `<div style="padding:10px 12px;border:1px solid var(--line);border-radius:10px;margin-bottom:10px"><b>${baslik}</b>
+    ${satirHtml("Ad soyad", esc([u.ad, u.soyad].filter(Boolean).join(" ")))}
+    ${satirHtml("Kullanıcı no", esc(u.kimlik))}
+    ${satirHtml("E-posta", esc(u.eposta))}
+    ${satirHtml("Telefon", esc(u.telefon))}
+    ${satirHtml("Rol", esc(ROLLER[u.rol] || u.rol) + (u.rol === "gonullu" ? (u.onayli ? " (onaylı)" : " (onay bekliyor)") : ""))}
+    ${satirHtml("Puan", String(u.puan || 0))}
+    ${satirHtml("Hesap açılışı", tarihYaz(u.olusturma))}
+    ${satirHtml("Uyarı sayısı", (u.uyariSayisi || 0) + (u.sonUyari ? ` · son: ${esc(u.sonUyari)}` : ""))}
+    ${satirHtml("Hakkında gelen rapor", String(rs.kisi[uid] || 0))}
+    ${satirHtml("Kendi yaptığı rapor", String(yaptigi))}
+    ${u.yasakli ? satirHtml("Hesap", `<span style="color:var(--danger)"><b>Yasaklı</b> · ${tarihYaz(u.yasakTarih)} · ${esc(u.yasakSebep)}</span>`) : ""}
+    ${bv && bv.durum === "yasaklandi" ? satirHtml("Gönüllülük", `<span style="color:var(--danger)">Gönüllülükten yasaklı</span>`) : ""}
+    ${u.fesihSayisi > 0 ? satirHtml("Gönüllülük feshi", `Daha önce ${u.fesihSayisi} kez feshedildi`) : ""}
+  </div>`;
+}
+async function raporDetay(id) {
+  acikRaporId = id;
+  const r = raporlar.find((x) => x.id === id);
+  if (!r) return;
+  const tur = raporTur(r);
+  const c = cagrilar.find((x) => x.id === r.cagriId);
+  let iletisim = null;
+  if (tur === "cagri") { try { const i = await getDoc(doc(db, "iletisim", r.cagriId)); if (i.exists()) iletisim = i.data(); } catch (_) {} }
+  const rs = raporSayilari();
+  const sahipId = raporSahibi(r);
+  const sahipU = kullanicilar.find((u) => u.id === sahipId);
+  let yorumlar = [];
+  if (r.cagriId) {
+    try {
+      const ys = await getDocs(query(collection(db, "yorumlar"), where("cagriId", "==", r.cagriId)));
+      yorumlar = ys.docs.map((d) => ({ id: d.id, ...d.data() })).sort((a, b) => (a.tarih?.toMillis?.() || 0) - (b.tarih?.toMillis?.() || 0));
+    } catch (_) {}
+  }
+  const yorumVar = tur === "yorum" && yorumlar.some((y) => y.id === r.yorumId);
+  const harita = c && c.lat != null && c.lng != null
+    ? `<a href="https://www.google.com/maps?q=${encodeURIComponent(c.lat + "," + c.lng)}" target="_blank" rel="noopener">Haritada aç</a>` : "";
+  const baslikTur = { cagri: "Bildirilen çağrı", yorum: "Bildirilen yorum", kullanici: "Bildirilen kullanıcı" }[tur];
+  const icerik = tur === "kullanici" ? "" : (tur === "yorum" ? `
+      <div style="padding:10px 12px;border:1px solid var(--danger);border-radius:10px;margin-bottom:10px">
+        <b>Bildirilen yorum</b>
+        <p style="white-space:pre-wrap;margin:6px 0">“${esc(r.yorumMetin)}”</p>
+        ${satirHtml("Yazan", esc(r.yorumYazanAd))}
+        ${satirHtml("Çağrı", esc(r.cagriBaslik))}
+        ${yorumVar ? "" : '<p class="sub">Bu yorum artık yok (silinmiş).</p>'}
+      </div>` : "") + (c ? `
+      <h4 style="margin:10px 0 4px">${esc(c.baslik)}</h4>
+      ${c.foto ? `<img alt="Çağrı fotoğrafı" src="data:image/jpeg;base64,${esc(c.foto)}">` : '<p class="sub">Fotoğraf yok.</p>'}
+      ${satirHtml("Açıklama", esc(c.aciklama))}
+      ${satirHtml("Kategori", esc(c.kategori))}
+      ${satirHtml("Durum", esc(DURUMLAR[c.durum] || c.durum))}
+      ${satirHtml("Aciliyet", esc(c.aciliyet))}
+      ${satirHtml("Adres", esc(c.adres) + (harita ? " · " + harita : ""))}
+      ${iletisim ? satirHtml("Tam adres", esc(iletisim.tamAdres)) + satirHtml("Telefon", esc(iletisim.sahibiTelefon)) : ""}
+      ${satirHtml("Çağrıyı açan", esc(c.olusturanAd))}
+      ${satirHtml("Üstlenen", esc(c.ustlenenAd))}
+      ${satirHtml("Oluşturulma", tarihYaz(c.tarih))}
+    ` : '<p class="msg">Bu çağrı artık yok (silinmiş olabilir).</p>');
+  const kapali = r.durum === "kapali";
+  const islemYapilabilir = !!sahipU && sahipU.rol !== "yonetici";
+  dlg.innerHTML = `
+    <h3 style="margin:0 0 8px">${baslikTur}</h3>
+    <div style="padding:10px 12px;border:1px solid var(--line);border-radius:10px;margin-bottom:10px">
+      <b>Rapor</b>
+      ${satirHtml("Sebep", esc(r.sebep))}
+      ${satirHtml("Açıklama", esc(r.aciklama))}
+      ${satirHtml("Tarih", tarihYaz(r.tarih))}
+      ${satirHtml("Durum", kapali ? "Kapalı" : "Açık")}
+      ${satirHtml("Bu içerik", (rs.cagri[raporKonu(r)] || 1) + " kez raporlanmış")}
+      ${sahipId ? satirHtml("Raporlanan kişi toplamda", (rs.kisi[sahipId] || 0) + " rapor (" + (rs.kisiCagri[sahipId] ? rs.kisiCagri[sahipId].size : 0) + " farklı içerik)") : ""}
+    </div>
+    ${kullaniciKarti(r.bildirenId, "Raporlayan kullanıcı", r.bildirenAd)}
+    ${kullaniciKarti(sahipId, "Raporlanan kullanıcı", raporSahibiAd(r))}
+    ${icerik}
+    ${yorumlar.length ? `<h4 style="margin:12px 0 4px">Çağrıdaki yorumlar (${yorumlar.length})</h4>${yorumlar.map((y) => `<div style="display:flex;gap:8px;justify-content:space-between;border-top:1px solid var(--line);padding:6px 0;${tur === "yorum" && y.id === r.yorumId ? "background:var(--bekliyor-soft);" : ""}"><div><b>${esc(y.yazanAd)}</b> <small>${tarihYaz(y.tarih)}</small>${y.cevaplananAd ? ` <small>↳ ${esc(y.cevaplananAd)} adlı kişiye cevap</small>` : ""}<div>${esc(y.metin)}</div></div><button class="btn small danger" data-ysil="${y.id}">Sil</button></div>`).join("")}` : ""}
+    ${kapali ? "" : `
+      <div style="margin-top:14px;padding:10px 12px;border:1px solid var(--line);border-radius:10px">
+        <b>İşlem</b>
+        <label for="islemSebep">Uyarı / yasak sebebi (kullanıcıya gösterilir)</label>
+        <input type="search" id="islemSebep" placeholder="Örn. Uygunsuz dil kullanımı">
+        <div class="actions" style="margin-top:10px">
+          ${tur === "cagri" && c ? `<button class="btn danger" data-rsil2="${r.id}">Çağrıyı sil</button>` : ""}
+          ${yorumVar ? `<button class="btn danger" data-rysil="${r.id}">Yorumu sil</button>` : ""}
+          ${islemYapilabilir ? `<button class="btn" data-ruyar="${r.id}">Uyarı ver (+1)</button><button class="btn danger" data-ryas="${r.id}">Kullanıcıyı yasakla</button>` : ""}
+          <button class="btn primary" data-rkapat2="${r.id}">Raporu kapat</button>
+        </div>
+        <p class="sub" style="margin:8px 0 0">Birden fazla işlem yapabilirsin; işin bitince “Raporu kapat”a bas.</p>
+      </div>`}`;
+  dlg.showModal();
+}
+async function uyariVer(uid, sebep, raporId) {
+  const u = kullanicilar.find((x) => x.id === uid);
+  const yeni = ((u && u.uyariSayisi) || 0) + 1;
+  const batch = writeBatch(db);
+  batch.update(doc(db, "users", uid), { uyariSayisi: increment(1), sonUyari: sebep, sonUyariTarih: serverTimestamp() });
+  batch.set(doc(collection(db, "uyarilar")), { uid, sebep, raporId: raporId || null, veren: auth.currentUser.uid, tarih: serverTimestamp() });
+  bildirimEkle(batch, uid, "Uyarı aldın", `${sebep} (Toplam uyarın: ${yeni})`, "uyari");
+  kayitEkle(batch, "uyari", "kullanici", uid, `${kAd(uid)} uyarı aldı (toplam ${yeni})`, { not: sebep });
+  await batch.commit();
+}
+async function uyariAzalt(uid) {
+  const u = kullanicilar.find((x) => x.id === uid);
+  if (!u || !(u.uyariSayisi > 0)) return;
+  const batch = writeBatch(db);
+  batch.update(doc(db, "users", uid), { uyariSayisi: increment(-1) });
+  kayitEkle(batch, "uyari_azaltma", "kullanici", uid, `${kAd(uid)} uyarı sayısı azaltıldı`, { eski: { uyariSayisi: u.uyariSayisi }, yeni: { uyariSayisi: u.uyariSayisi - 1 } });
+  await batch.commit();
+}
+async function basvuruYasakKaldir(uid) {
+  const batch = writeBatch(db);
+  batch.update(doc(db, "basvurular", uid), { durum: "kaldirildi", redNotu: "" });
+  bildirimEkle(batch, uid, "Gönüllülük yasağın kaldırıldı", "Tekrar gönüllü olmak için başvurabilirsin.", "basvuru");
+  kayitEkle(batch, "yasak_kaldirma", "basvuru", uid, `${kAd(uid)} gönüllülük yasağı kaldırıldı`);
+  await batch.commit();
+}
+function hesapYasakDialog(uid) {
+  const u = kullanicilar.find((x) => x.id === uid);
+  if (!u) return;
+  dlg.innerHTML = `
+    <h3 style="margin:0 0 4px">Uygulamadan yasakla</h3>
+    <p class="sub">${esc([u.ad, u.soyad].filter(Boolean).join(" "))} · No: ${esc(u.kimlik || "—")}</p>
+    <p style="color:var(--danger)"><b>Dikkat:</b> Bu kişinin açtığı tüm çağrılar anında kalıcı olarak silinir. Üstlendiği çağrılar yeniden “Bekliyor” olur.</p>
+    <label for="hyasSebep">Yasaklama sebebi (kullanıcıya gösterilir)</label>
+    <input type="search" id="hyasSebep" placeholder="Örn. Sahte çağrı oluşturma">
+    <div class="actions" style="margin-top:14px">
+      <button class="btn danger" data-hyasonay="${uid}">Yasakla ve çağrılarını sil</button>
+      <button class="btn" data-kapat>Vazgeç</button>
+    </div>`;
+  dlg.showModal();
+}
+function hesapSilDialog(uid) {
+  const u = kullanicilar.find((x) => x.id === uid);
+  if (!u) return;
+  dlg.innerHTML = `
+    <h3 style="margin:0 0 4px;color:var(--danger)">Hesabı kalıcı olarak sil</h3>
+    <p class="sub">${esc([u.ad, u.soyad].filter(Boolean).join(" "))} · No: ${esc(u.kimlik || "—")} · ${esc(u.eposta)}</p>
+    <div style="padding:10px 12px;border:1px solid var(--danger);border-radius:10px;margin:8px 0">
+      <b style="color:var(--danger)">Bu işlem geri alınamaz.</b>
+      <ul style="margin:6px 0 0;padding-left:18px">
+        <li>Kullanıcının açtığı tüm çağrılar silinir</li>
+        <li>Puanı, sıralama kaydı, değerlendirmeleri ve gönüllü başvurusu silinir</li>
+        <li>Destek talepleri, raporları ve bildirimleri silinir</li>
+        <li>Kullanıcı numarası ve profil bilgileri silinir</li>
+        <li>Üstlendiği çağrılar yeniden “Bekliyor” olur</li>
+      </ul>
+    </div>
+    <label for="silOnayKutu">Onaylamak için <b>SİL</b> yaz</label>
+    <input type="search" id="silOnayKutu" autocomplete="off">
+    <div class="actions" style="margin-top:14px">
+      <button class="btn danger" data-hsilonay="${uid}" disabled>Hesabı kalıcı olarak sil</button>
+      <button class="btn" data-kapat>Vazgeç</button>
+    </div>`;
+  dlg.showModal();
+}
+async function hesapSil(uid) {
+  const u = kullanicilar.find((x) => x.id === uid);
+  const sor = (kol, alan) => getDocs(query(collection(db, kol), where(alan, "==", uid)));
+  const [acilan, ustlenilen, degGonullu, degYazan, rapor, destek, bildHedef, bildGonderen, yorumYazan, yildizKendi, uyarilarKayit] = await Promise.all([
+    sor("cagrilar", "olusturanId"), sor("cagrilar", "ustlenenId"),
+    sor("degerlendirmeler", "gonulluId"), sor("degerlendirmeler", "yazanId"),
+    sor("raporlar", "bildirenId"), sor("destek", "kullaniciId"),
+    sor("bildirimler", "hedefId"), sor("bildirimler", "gonderenId"),
+    sor("yorumlar", "yazanId"), sor("yildizlar", "uid"), sor("uyarilar", "uid"),
+  ]);
+  const mesajlar = await Promise.all(destek.docs.map((d) => getDocs(collection(db, "destek", d.id, "mesajlar"))));
+  const islemler = [];
+  const sil = (ref) => islemler.push((b) => b.delete(ref));
+  const acilanIdler = new Set(acilan.docs.map((d) => d.id));
+  acilan.docs.forEach((d) => sil(d.ref));
+  islemler.push(...await cagriBagliSil([...acilanIdler]));
+  // Kullanıcının çağrılarına ait raporlar da silinir
+  raporlar.filter((r) => raporSahibi(r) === uid || acilanIdler.has(r.cagriId)).forEach((r) => sil(doc(db, "raporlar", r.id)));
+  ustlenilen.docs.forEach((d) => {
+    if (d.data().olusturanId === uid) return;
+    if (d.data().durum === "cozuldu") {
+      islemler.push((b) => b.update(d.ref, { ustlenenAd: "Silinmiş kullanıcı" }));
+    } else {
+      islemler.push((b) => b.update(d.ref, { durum: "bekliyor", ustlenenId: null, ustlenenAd: null, redNotu: deleteField(),
+        tamamlamaFoto: deleteField(), tamamlamaAciklama: deleteField(), tamamlamaTarih: deleteField(), yardimaAcik: false }));
+      islemler.push((b) => b.update(doc(db, "iletisim", d.id), { ustlenenId: null, ustlenenTelefon: null }));
+      yardimlar.filter((x) => x.cagriId === d.id && x.gonulluId === uid).forEach((x) => sil(doc(db, "yardimlar", x.id)));
+      sil(doc(db, "yardimIletisim", d.id));
+    }
+  });
+  // Kullanıcının başka çağrılara yaptığı yardım kayıtları
+  yardimlar.filter((x) => x.uid === uid).forEach((x) => sil(doc(db, "yardimlar", x.id)));
+  [degGonullu, degYazan, rapor, bildHedef, bildGonderen, yorumYazan, yildizKendi, uyarilarKayit].forEach((sn) => sn.docs.forEach((d) => sil(d.ref)));
+  mesajlar.forEach((sn) => sn.docs.forEach((d) => sil(d.ref)));
+  destek.docs.forEach((d) => sil(d.ref));
+  sil(doc(db, "basvurular", uid));
+  sil(doc(db, "gonulluler", uid));
+  if (u && u.kimlik) sil(doc(db, "kimlikler", u.kimlik));
+  // Uygulama bu işaretten hesabın silindiğini anlar
+  islemler.push((b) => b.set(doc(db, "silinenler", uid), { tarih: serverTimestamp() }));
+  islemler.push(kayitOp("silme", "kullanici", uid, `${kAd(uid)} hesabı silindi`, {
+    eski: u,
+    not: `${acilan.size} çağrı${acilan.size ? " (" + acilan.docs.map((d) => d.data().baslik).join(", ") + ")" : ""}, ${yorumYazan.size} yorum, ${destek.size} destek talebi de silindi`,
+  }));
+  sil(doc(db, "users", uid));
+  await topluYaz(islemler);
+}
+// Çağrılarla birlikte silinmesi gereken yorum, takip ve iletişim kayıtları
+async function cagriBagliSil(idler) {
+  const ops = [];
+  for (const id of idler) {
+    const [y, yl] = await Promise.all([
+      getDocs(query(collection(db, "yorumlar"), where("cagriId", "==", id))),
+      getDocs(query(collection(db, "yildizlar"), where("cagriId", "==", id))),
+    ]);
+    [...y.docs, ...yl.docs].forEach((d) => ops.push((b) => b.delete(d.ref)));
+    yardimlar.filter((x) => x.cagriId === id).forEach((x) => ops.push((b) => b.delete(doc(db, "yardimlar", x.id))));
+    ops.push((b) => b.delete(doc(db, "iletisim", id)));
+    ops.push((b) => b.delete(doc(db, "yardimIletisim", id)));
+  }
+  return ops;
+}
+async function topluYaz(islemler) {
+  for (let i = 0; i < islemler.length; i += 400) {
+    const batch = writeBatch(db);
+    islemler.slice(i, i + 400).forEach((f) => f(batch));
+    await batch.commit();
+  }
+}
+async function hesapYasakla(uid, sebep) {
+  const [acik, ustlenilen] = await Promise.all([
+    getDocs(query(collection(db, "cagrilar"), where("olusturanId", "==", uid))),
+    getDocs(query(collection(db, "cagrilar"), where("ustlenenId", "==", uid))),
+  ]);
+  const islemler = [];
+  const acikIdler = new Set(acik.docs.map((d) => d.id));
+  const adGoster = (kullanicilar.find((x) => x.id === uid) || {}).gorunenAd || "";
+  raporlar.filter((r) => acikIdler.has(r.cagriId) && raporTur(r) === "cagri" && !r.cagriSahibiId).forEach((r) =>
+    islemler.push((b) => b.update(doc(db, "raporlar", r.id), { cagriSahibiId: uid, cagriSahibiAd: adGoster })));
+  acik.docs.forEach((d) => islemler.push((b) => b.delete(d.ref)));
+  islemler.push(...await cagriBagliSil([...acikIdler]));
+  ustlenilen.docs.forEach((d) => {
+    if (d.data().olusturanId === uid || d.data().durum !== "ilgileniliyor") return;
+    islemler.push((b) => b.update(d.ref, { durum: "bekliyor", ustlenenId: null, ustlenenAd: null, redNotu: deleteField(), yardimaAcik: false }));
+    islemler.push((b) => b.update(doc(db, "iletisim", d.id), { ustlenenId: null, ustlenenTelefon: null }));
+    yardimlar.filter((x) => x.cagriId === d.id && x.gonulluId === uid).forEach((x) => islemler.push((b) => b.delete(doc(db, "yardimlar", x.id))));
+    islemler.push((b) => b.delete(doc(db, "yardimIletisim", d.id)));
+  });
+  islemler.push((b) => b.update(doc(db, "users", uid), { yasakli: true, yasakTarih: serverTimestamp(), yasakSebep: sebep }));
+  islemler.push(kayitOp("yasak", "kullanici", uid, `${kAd(uid)} uygulamadan yasaklandı`, {
+    eski: { cagrilar: acik.docs.map((d) => ({ id: d.id, ...d.data() })) },
+    not: `Sebep: ${sebep}. Silinen çağrı: ${acik.size}`,
+  }));
+  await topluYaz(islemler);
+}
+async function hesapYasakKaldir(uid) {
+  const batch = writeBatch(db);
+  batch.update(doc(db, "users", uid), { yasakli: false, yasakKaldirmaTarih: serverTimestamp() });
+  bildirimEkle(batch, uid, "Hesap yasağın kaldırıldı", "Uygulamayı yeniden kullanabilirsin.", "bilgi");
+  kayitEkle(batch, "yasak_kaldirma", "kullanici", uid, `${kAd(uid)} hesap yasağı kaldırıldı`);
+  await batch.commit();
+}
+async function gonulluluguKaldir(uid) {
+  const batch = writeBatch(db);
+  batch.update(doc(db, "users", uid), { rol: "ihbarci", onayli: true });
+  const [g, bv] = await Promise.all([getDoc(doc(db, "gonulluler", uid)), getDoc(doc(db, "basvurular", uid))]);
+  if (g.exists()) batch.update(doc(db, "gonulluler", uid), { aktif: false });
+  if (bv.exists()) batch.update(doc(db, "basvurular", uid), { durum: "kaldirildi" });
+  kayitEkle(batch, "rol", "kullanici", uid, `${kAd(uid)} gönüllülükten çıkarıldı`, { yeni: { rol: "ihbarci" } });
+  await batch.commit();
+}
+async function gonulluYap(uid) {
+  const u = kullanicilar.find((x) => x.id === uid);
+  const ad = (u && (u.gorunenAd || u.ad)) || "";
+  const g = await getDoc(doc(db, "gonulluler", uid));
+  const batch = writeBatch(db);
+  batch.update(doc(db, "users", uid), { rol: "gonullu", onayli: true });
+  batch.set(doc(db, "gonulluler", uid),
+    g.exists() ? { ad, aktif: true } : { ad, puan: 0, cozulen: 0, aktif: true, olusturma: serverTimestamp() }, { merge: true });
+  kayitEkle(batch, "rol", "kullanici", uid, `${kAd(uid)} gönüllü yapıldı`, { yeni: { rol: "gonullu" } });
+  await batch.commit();
+}
+async function basvuruOnayla(uid) {
+  const b = basvurular.find((x) => x.id === uid);
+  const g = await getDoc(doc(db, "gonulluler", uid));
+  const batch = writeBatch(db);
+  // Kimlik kartı fotoğrafı kontrolden sonra saklanmaz; sadece kontrol tarihi kalır
+  batch.update(doc(db, "basvurular", uid), { durum: "onaylandi", kimlikFoto: deleteField(), kimlikKontrolTarih: serverTimestamp() });
+  batch.update(doc(db, "users", uid), { rol: "gonullu", onayli: true });
+  batch.set(doc(db, "gonulluler", uid),
+    g.exists() ? { ad: b.ad, aktif: true } : { ad: b.ad, puan: 0, cozulen: 0, aktif: true, olusturma: serverTimestamp() }, { merge: true });
+  bildirimEkle(batch, uid, "Gönüllü başvurun onaylandı", "Artık çağrıları üstlenebilirsin. Teşekkürler!", "basvuru");
+  kayitEkle(batch, "onay", "basvuru", uid, `${kAd(uid)} gönüllü başvurusu onaylandı`);
+  await batch.commit();
+}
+/* Hesap onayı */
+function hesapOnayliMi(u) { return u.rol === "yonetici" || u.hesapOnayli !== false; }
+async function hesapOnayla(uid, ver) {
+  const batch = writeBatch(db);
+  batch.update(doc(db, "users", uid), ver
+    ? { hesapOnayli: true, hesapOnayKaldirildi: false, hesapOnayTarih: serverTimestamp() }
+    // Onay kaldırılınca kullanıcı e-postasıyla kendini yeniden onaylayamaz
+    : { hesapOnayli: false, hesapOnayKaldirildi: true });
+  bildirimEkle(batch, uid, ver ? "Hesabın onaylandı" : "Hesap onayın kaldırıldı",
+    ver ? "Artık çağrı açabilir ve yardım edebilirsin." : "Çağrı açamaz ve yorum yapamazsın. Bir hata olduğunu düşünüyorsan destek talebi aç.", "bilgi");
+  kayitEkle(batch, "hesap_onayi", "kullanici", uid, `${kAd(uid)} hesap onayı ${ver ? "verildi" : "kaldırıldı"}`);
+  await batch.commit();
+}
+
+/* 24 saatlik görev süresi */
+const GOREV_SURESI_MS = 24 * 3600 * 1000;
+// Son teslim: yönetici süreyi değiştirdiyse gorevBitis, yoksa üstlenmeden itibaren 24 saat
+function gorevBitis(c) {
+  if (c.gorevBitis && c.gorevBitis.toMillis) return c.gorevBitis.toMillis();
+  return c.ustlenmeTarih && c.ustlenmeTarih.toMillis ? c.ustlenmeTarih.toMillis() + GOREV_SURESI_MS : null;
+}
+function kalanSure(ms) {
+  if (ms <= 0) return "süre doldu";
+  const sa = Math.floor(ms / 3600e3), dk = Math.floor((ms % 3600e3) / 60e3);
+  return sa > 0 ? `${sa} sa ${dk} dk kaldı` : `${dk} dk kaldı`;
+}
+const islenenSureAsimi = new Set();
+// Süresi dolan görevi bırakır, gönüllülüğü fesheder ve fesih kaydını tutar
+async function sureAsimiKontrol() {
+  if (!benimId) return;
+  const gecenler = cagrilar.filter((c) => c.durum === "ilgileniliyor" && c.ustlenenId
+    && gorevBitis(c) && gorevBitis(c) < Date.now() && !islenenSureAsimi.has(c.id));
+  // Aynı gönüllünün birden çok görevi tek fesihle işlenir
+  const kisiler = {};
+  gecenler.forEach((c) => { (kisiler[c.ustlenenId] ||= []).push(c); islenenSureAsimi.add(c.id); });
+  for (const [uid, liste] of Object.entries(kisiler)) {
+    try {
+      const u = kullanicilar.find((x) => x.id === uid);
+      const basliklar = liste.map((c) => `“${c.baslik || ""}”`).join(", ");
+      const sebep = `Görev süresi içinde tamamlanmayan görev: ${basliklar}`;
+      const batch = writeBatch(db);
+      for (const c of liste) {
+        // Yardım katılımları ve gönüllünün yardım iletişim kaydı kalkar (yorumlar ve takipler kalır)
+        yardimlar.filter((x) => x.cagriId === c.id).forEach((x) => {
+          batch.delete(doc(db, "yardimlar", x.id));
+          bildirimEkle(batch, x.uid, "Yardım ettiğin çağrı yeniden açıldı", "Görev süresi dolduğu için yardım kaydın kaldırıldı.", "birakildi", { cagriId: c.id });
+        });
+        batch.delete(doc(db, "yardimIletisim", c.id));
+        batch.update(doc(db, "cagrilar", c.id), {
+          durum: "bekliyor", ustlenenId: null, ustlenenAd: null, yardimaAcik: false,
+          ustlenmeTarih: deleteField(), kuralOnayTarih: deleteField(), redNotu: deleteField(),
+          gorevBitis: deleteField(), ekSureNotu: deleteField(),
+        });
+        batch.update(doc(db, "iletisim", c.id), { ustlenenId: null, ustlenenTelefon: null });
+        bildirimEkle(batch, c.olusturanId, "Çağrın yeniden bekliyor", `“${c.baslik}” çağrısı 24 saat içinde tamamlanmadığı için yeniden açıldı.`, "birakildi", { cagriId: c.id });
+      }
+      if (u && u.rol === "gonullu") {
+        batch.update(doc(db, "users", uid), { rol: "ihbarci", birakma: 0, fesihSayisi: increment(1), fesihTarih: serverTimestamp(), fesihSebep: sebep });
+        const g = await getDoc(doc(db, "gonulluler", uid));
+        if (g.exists()) batch.update(doc(db, "gonulluler", uid), { aktif: false });
+        const bv = basvurular.find((x) => x.id === uid);
+        if (bv && bv.durum === "onaylandi") batch.update(doc(db, "basvurular", uid), { durum: "kaldirildi", redNotu: `Gönüllülüğün feshedildi. Sebep: ${sebep}.` });
+        batch.set(doc(collection(db, "fesihKayitlari")), {
+          uid, ad: (u.gorunenAd || u.ad || ""), sebep: "sure_asimi", aciklama: sebep,
+          cagriIdler: liste.map((c) => c.id), isleyen: "panel", tarih: serverTimestamp(),
+        });
+        bildirimEkle(batch, uid, "Gönüllülüğün feshedildi", `${basliklar} 24 saat içinde tamamlanmadığı için gönüllülüğün feshedildi.`, "bilgi");
+      }
+      await batch.commit();
+    } catch (err) {
+      liste.forEach((c) => islenenSureAsimi.delete(c.id));
+      console.error("Süre aşımı işlenemedi", err);
+    }
+  }
+}
+
+/* Kullanıcı ayrıntıları ve düzenleme */
+const CINSIYETLER = ["Kadın", "Erkek", "Belirtmek istemiyorum"];
+const EGITIMLER = ["İlköğretim", "Lise", "Ön lisans", "Lisans", "Yüksek lisans ve üzeri"];
+// Uygulamadaki adSoyad() ile aynı: soyadı gizliyse baş harfi görünür
+function adSoyadYaz(ad, soyad, gizli) {
+  const a = String(ad || "").trim(), s = String(soyad || "").trim();
+  if (!s) return a;
+  return gizli ? `${a} ${s[0].toUpperCase()}.` : `${a} ${s}`;
+}
+// TC kimlik numarası algoritma kontrolü (10. ve 11. hane sağlaması)
+function tcGecerli(tc) {
+  if (!/^[1-9]\d{10}$/.test(tc)) return false;
+  const h = [...tc].map(Number);
+  const tek = h[0] + h[2] + h[4] + h[6] + h[8], cift = h[1] + h[3] + h[5] + h[7];
+  return (((tek * 7 - cift) % 10) + 10) % 10 === h[9] && h.slice(0, 10).reduce((a, b) => a + b, 0) % 10 === h[10];
+}
+// 05XX XXX XX XX; boşsa "", geçersizse null
+function telefonBicim(v) {
+  const r = String(v || "").replace(/\D/g, "");
+  if (!r) return "";
+  if (!/^05\d{9}$/.test(r)) return null;
+  return `${r.slice(0, 4)} ${r.slice(4, 7)} ${r.slice(7, 9)} ${r.slice(9)}`;
+}
+function alanHtml(id, etiket, deger, tip = "text", ek = "") {
+  return `<div><label for="${id}">${etiket}</label><input type="${tip}" id="${id}" value="${esc(deger ?? "")}" ${ek}></div>`;
+}
+function secimHtml(id, etiket, deger, liste) {
+  const ops = !deger || liste.includes(deger) ? liste : [deger, ...liste];
+  return `<div><label for="${id}">${etiket}</label><select id="${id}"><option value="">—</option>${ops.map((o) => `<option ${o === deger ? "selected" : ""}>${esc(o)}</option>`).join("")}</select></div>`;
+}
+function kutuHtml(id, etiket, secili) {
+  return `<label style="display:flex;gap:8px;align-items:center;font-weight:500;margin:14px 0 0"><input type="checkbox" id="${id}" ${secili ? "checked" : ""}> ${etiket}</label>`;
+}
+// Panelde seçilen yeni profil fotoğrafı: undefined = değişmedi, null = kaldırıldı, metin = yeni base64
+let kdAvatar;
+const AVATAR_SINIR = 60 * 1024; // uygulamayla aynı sınır (Firestore belgesinde base64)
+
+/** Seçilen resmi ortadan kare kırpıp 256 px JPEG'e küçültür; 60 KB'ı geçmeyene kadar kaliteyi düşürür. */
+function avatarHazirla(dosya) {
+  return new Promise((coz, reddet) => {
+    const url = URL.createObjectURL(dosya);
+    const img = new Image();
+    img.onload = () => {
+      URL.revokeObjectURL(url);
+      const kenar = Math.min(img.naturalWidth, img.naturalHeight);
+      const boyut = Math.min(256, kenar);
+      const tuval = document.createElement("canvas");
+      tuval.width = tuval.height = boyut;
+      tuval.getContext("2d").drawImage(img, (img.naturalWidth - kenar) / 2, (img.naturalHeight - kenar) / 2, kenar, kenar, 0, 0, boyut, boyut);
+      for (let q = 0.8; q >= 0.3; q -= 0.1) {
+        const b64 = tuval.toDataURL("image/jpeg", q).split(",")[1];
+        if (b64.length * 3 / 4 <= AVATAR_SINIR) return coz(b64);
+      }
+      reddet(new Error("Fotoğraf küçültülemedi, başka bir fotoğraf dene."));
+    };
+    img.onerror = () => { URL.revokeObjectURL(url); reddet(new Error("Bu dosya resim olarak açılamadı.")); };
+    img.src = url;
+  });
+}
+function avatarOnizle(u) {
+  const deger = kdAvatar === undefined ? u.avatar : kdAvatar;
+  const harf = esc(((u.ad || "?")[0] || "?").toLocaleUpperCase("tr"));
+  $("#kdAvatarOnizleme").innerHTML = deger
+    ? `<img alt="Profil fotoğrafı" src="data:image/jpeg;base64,${esc(deger)}" style="width:96px;height:96px;object-fit:cover;border-radius:50%;margin:0">`
+    : `<div style="width:96px;height:96px;border-radius:50%;background:var(--line);display:grid;place-items:center;font-size:2.4rem;font-weight:700">${harf}</div>`;
+  $("#kdAvatarKaldir").hidden = !deger;
+  $("#kdAvatarDurum").textContent = kdAvatar === undefined ? "" : kdAvatar === null ? "Kaydedince fotoğraf kaldırılacak." : "Yeni fotoğraf kaydedince uygulanacak.";
+}
+
+function kullaniciDetay(uid) {
+  const u = kullanicilar.find((x) => x.id === uid);
+  if (!u) return;
+  kdAvatar = undefined;
+  const b = basvurular.find((x) => x.id === uid);
+  const rs = raporSayilari();
+  const actigi = cagrilar.filter((c) => c.olusturanId === uid);
+  const ustlendigi = cagrilar.filter((c) => c.ustlenenId === uid);
+  const yardimi = yardimlar.filter((y) => y.uid === uid);
+  const ben = uid === benimId;
+  const liste = (v) => Array.isArray(v) ? v.join(", ") : (v || "");
+  dlg.classList.add("genis");
+  dlg.innerHTML = `
+    <h3 style="margin:0 0 2px">${esc([u.ad, u.soyad].filter(Boolean).join(" ") || "(adsız)")}${ben ? " (sen)" : ""}</h3>
+    <p class="sub" style="margin:0 0 10px">Kullanıcı no <b>${esc(u.kimlik || "—")}</b> · ${esc(ROLLER[u.rol] || u.rol)}${u.yasakli ? ' · <span style="color:var(--danger)"><b>Yasaklı</b></span>' : ""}</p>
+
+    <div class="kutu">
+      <b>Hesap bilgileri</b>
+      <div class="bilgi">
+        ${satirHtml("UID", `<code>${esc(u.id)}</code>`)}
+        ${satirHtml("Hesap açılışı", tarihYaz(u.olusturma))}
+        ${satirHtml("Hesap onayı", u.rol === "yonetici" ? "Yönetici" : hesapOnayliMi(u) ? `Onaylı${u.hesapOnayTarih ? " · " + tarihYaz(u.hesapOnayTarih) : u.hesapOnayli === undefined ? " (eski hesap)" : ""}` : u.hesapOnayKaldirildi ? "Yönetici kaldırdı" : "E-posta doğrulanmadı")}
+        ${satirHtml("Şartlar onayı", tarihYaz(u.sartlarOnayi))}
+        ${satirHtml("Bildirim izni", u.bildirimIzni === undefined ? "—" : u.bildirimIzni ? "Var" : "Yok")}
+        ${satirHtml("Son çağrı", tarihYaz(u.sonCagriTarih))}
+        ${satirHtml("Açtığı çağrı", `${actigi.length} (açık: ${actigi.filter((c) => c.durum !== "cozuldu").length})`)}
+        ${satirHtml("Üstlendiği çağrı", String(ustlendigi.length))}
+        ${satirHtml("Yardıma katıldığı", `${yardimi.length} (onaylanan: ${yardimi.filter((y) => y.durum === "onaylandi").length})`)}
+        ${satirHtml("Bırakılan çağrı", `${u.birakma || 0}/3${u.fesihSayisi > 0 ? ` · ${u.fesihSayisi} kez feshedildi` : ""}`)}
+        ${u.fesihSebep ? satirHtml("Son fesih", `${tarihYaz(u.fesihTarih)} · ${esc(u.fesihSebep)}`) : ""}
+        ${satirHtml("Uyarı", (u.uyariSayisi || 0) + (u.sonUyari ? ` · son: ${esc(u.sonUyari)}` : ""))}
+        ${satirHtml("Raporlanma", `${rs.kisi[uid] || 0} · kendi yaptığı: ${raporlar.filter((x) => x.bildirenId === uid).length}`)}
+        ${u.yasakli ? satirHtml("Yasak", `${tarihYaz(u.yasakTarih)} · ${esc(u.yasakSebep)}`) : ""}
+      </div>
+    </div>
+
+    ${fesihler.some((f) => f.uid === uid) ? `<div class="kutu">
+      <b>Fesih kayıtları</b>
+      ${fesihler.filter((f) => f.uid === uid).sort((a, b) => (b.tarih?.toMillis?.() || 0) - (a.tarih?.toMillis?.() || 0))
+        .map((f) => satirHtml(tarihYaz(f.tarih), `${f.sebep === "sure_asimi" ? "Görev süresi aşımı" : f.sebep === "birakma" ? "3 çağrı bırakma" : esc(f.sebep)} · ${esc(f.aciklama)}`)).join("")}
+    </div>` : ""}
+
+    <div class="kutu">
+      <b>Profil fotoğrafı</b>
+      <div style="display:flex;align-items:center;gap:16px;flex-wrap:wrap;margin-top:8px">
+        <div id="kdAvatarOnizleme"></div>
+        <div>
+          <label class="btn" for="kdAvatarDosya" style="display:inline-block;cursor:pointer">Fotoğraf seç</label>
+          <input type="file" id="kdAvatarDosya" accept="image/*" hidden>
+          <button type="button" class="btn" id="kdAvatarKaldir">Fotoğrafı kaldır</button>
+          <p class="sub" id="kdAvatarDurum" style="margin:6px 0 0;font-size:.85rem"></p>
+        </div>
+      </div>
+    </div>
+
+    <div class="kutu">
+      <b>Kişisel bilgiler</b>
+      <div class="form-grid">
+        ${alanHtml("kdAd", "Ad", u.ad)}
+        ${alanHtml("kdSoyad", "Soyad", u.soyad)}
+        ${alanHtml("kdTelefon", "Telefon", u.telefon, "tel", 'placeholder="05XX XXX XX XX"')}
+        ${alanHtml("kdEposta", "E-posta (iletişim)", u.eposta, "email")}
+        ${alanHtml("kdPuan", "Puan", u.puan || 0, "number", 'step="1"')}
+      </div>
+      ${kutuHtml("kdSoyadGizli", "Soyadını gizle (başkalarına sadece baş harfi görünür)", u.soyadGizli)}
+      <p class="sub" style="margin:8px 0 0;font-size:.85rem">E-postayı buradan değiştirmek giriş e-postasını değiştirmez; sadece paneldeki kayıt değişir.</p>
+    </div>
+
+    ${b ? `<div class="kutu">
+      <b>Gönüllü başvurusu</b> <span class="pill ${b.durum === "onaylandi" ? "cozuldu" : b.durum === "yasaklandi" ? "yasak" : "bekliyor"}">${esc(BASVURU_DURUM[b.durum] || b.durum)}</span>
+      <span class="sub" style="font-size:.85rem"> · ${tarihYaz(b.tarih)}</span>
+      ${b.foto ? `<img alt="Yüz fotoğrafı" src="data:image/jpeg;base64,${esc(b.foto)}" style="max-height:160px">` : ""}
+      ${b.kimlikFoto ? `<img alt="Kimlik kartı" src="data:image/jpeg;base64,${esc(b.kimlikFoto)}" style="max-height:160px">` : b.kimlikKontrolTarih ? `<p class="sub" style="margin:4px 0">Kimlik kartıyla doğrulandı · ${tarihYaz(b.kimlikKontrolTarih)}</p>` : ""}
+      <div class="form-grid">
+        ${alanHtml("kbTc", "TC kimlik no", b.tc, "text", 'inputmode="numeric"')}
+        ${alanHtml("kbTelefon", "Başvurudaki telefon", b.telefon, "tel", 'placeholder="05XX XXX XX XX"')}
+        ${alanHtml("kbYas", "Yaş", b.yas, "number")}
+        ${secimHtml("kbCinsiyet", "Cinsiyet", b.cinsiyet, CINSIYETLER)}
+        ${secimHtml("kbEgitim", "Eğitim", b.egitim, EGITIMLER)}
+        ${alanHtml("kbMeslek", "Meslek", b.meslek)}
+        ${alanHtml("kbMusaitlik", "Müsaitlik (virgülle)", liste(b.musaitlik))}
+        ${alanHtml("kbIlgi", "İlgi alanları (virgülle)", liste(b.ilgi))}
+      </div>
+      ${kutuHtml("kbArac", "Aracı var", b.aracVar)}
+      <label for="kbDeneyim">Deneyim</label><textarea id="kbDeneyim" rows="2">${esc(b.deneyim)}</textarea>
+      <label for="kbAnlat">Kendini anlat</label><textarea id="kbAnlat" rows="3">${esc(b.kendiniAnlat)}</textarea>
+      ${b.redNotu ? `<p class="sub" style="margin:8px 0 0">Not: ${esc(b.redNotu)}</p>` : ""}
+    </div>` : `<p class="sub">Gönüllü başvurusu yok (TC kimlik sadece başvuruda alınıyor).</p>`}
+
+    <p class="msg" id="kdMesaj" role="alert"></p>
+    <div class="actions" style="margin-top:10px">
+      <button class="btn primary" data-kkaydet="${u.id}">Kaydet</button>
+      <button class="btn" data-kapat>Vazgeç</button>
+    </div>`;
+  avatarOnizle(u);
+  $("#kdAvatarDosya").addEventListener("change", async (e) => {
+    const dosya = e.target.files[0];
+    e.target.value = "";
+    if (!dosya) return;
+    try {
+      kdAvatar = await avatarHazirla(dosya);
+      avatarOnizle(u);
+    } catch (err) {
+      $("#kdAvatarDurum").textContent = err.message;
+    }
+  });
+  $("#kdAvatarKaldir").addEventListener("click", () => { kdAvatar = null; avatarOnizle(u); });
+  dlg.showModal();
+}
+async function kullaniciKaydet(uid, dugme) {
+  const u = kullanicilar.find((x) => x.id === uid);
+  if (!u) return;
+  const b = basvurular.find((x) => x.id === uid);
+  const deger = (id) => ($("#" + id)?.value || "").trim();
+  const yaz = (m) => { $("#kdMesaj").textContent = m; };
+  // Yönetici düzenlemesinde biçim kısıtı yok: yazılan neyse o kaydedilir
+  const ad = deger("kdAd"), soyad = deger("kdSoyad");
+  const telefon = telefonBicim(deger("kdTelefon")) ?? deger("kdTelefon");
+  const eposta = deger("kdEposta");
+  const puan = Math.round(Number(deger("kdPuan")) || 0);
+  const gizli = $("#kdSoyadGizli").checked;
+  const gorunenAd = adSoyadYaz(ad, soyad, gizli);
+  const avatar = kdAvatar === undefined ? (u.avatar ?? null) : kdAvatar;
+
+  const batch = writeBatch(db);
+  const kYeni = { ad, soyad, soyadGizli: gizli, gorunenAd, telefon, eposta, puan, avatar };
+  const kFark = farklar(u, kYeni);
+  if (kFark) kayitEkle(batch, "duzenleme", "kullanici", uid, `${kAd(uid)} kullanıcı bilgileri düzenlendi`, kFark);
+  batch.update(doc(db, "users", uid), kYeni);
+  // Herkese görünen ad ve fotoğraf: profil kartı ve (varsa) sıralama profili
+  batch.set(doc(db, "profiller", uid), { ad: gorunenAd, avatar, admin: u.rol === "yonetici" });
+  const g = await getDoc(doc(db, "gonulluler", uid));
+  if (g.exists()) batch.update(doc(db, "gonulluler", uid), { ad: gorunenAd, puan, avatar });
+
+  if (b) {
+    const tc = deger("kbTc");
+    const bTel = telefonBicim(deger("kbTelefon")) ?? deger("kbTelefon");
+    const yasM = deger("kbYas");
+    const yas = yasM === "" ? null : (Number.isFinite(Number(yasM)) ? Math.round(Number(yasM)) : yasM);
+    const bol = (v) => v.split(",").map((x) => x.trim()).filter(Boolean);
+    const bYeni = {
+      tc, telefon: bTel, yas, cinsiyet: deger("kbCinsiyet") || null, egitim: deger("kbEgitim") || null,
+      meslek: deger("kbMeslek"), musaitlik: bol(deger("kbMusaitlik")), ilgi: bol(deger("kbIlgi")),
+      aracVar: $("#kbArac").checked, deneyim: deger("kbDeneyim"), kendiniAnlat: deger("kbAnlat"),
+    };
+    const bFark = farklar(b, bYeni);
+    if (bFark) kayitEkle(batch, "duzenleme", "basvuru", uid, `${kAd(uid)} başvuru bilgileri düzenlendi`, bFark);
+    batch.update(doc(db, "basvurular", uid), bYeni);
+  }
+  dugme.disabled = true; dugme.textContent = "Kaydediliyor…";
+  try {
+    await batch.commit();
+    dlg.close();
+  } catch (err) {
+    dugme.disabled = false; dugme.textContent = "Kaydet";
+    yaz("Kaydedilemedi: " + (err.code || err.message));
+  }
+}
+dlg.addEventListener("close", () => dlg.classList.remove("genis"));
+
+/* Yardım onayları (yardıma açık çağrılara katılanlar) */
+const YARDIM_PUANI = 5;
+const YARDIM_DURUM = { katildi: "Katıldı", onay_bekliyor: "Onay bekliyor", onaylandi: "Onaylandı", reddedildi: "Düzeltme istendi" };
+function yardimCiz() {
+  const sira = { onay_bekliyor: 0, reddedildi: 1, katildi: 2, onaylandi: 3 };
+  const sirali = [...yardimlar].sort((a, b) => (sira[a.durum] ?? 9) - (sira[b.durum] ?? 9)
+    || ((b.gonderimTarih || b.tarih)?.toMillis?.() || 0) - ((a.gonderimTarih || a.tarih)?.toMillis?.() || 0));
+  const satirlar = sirali.map((y) => {
+    const c = cagrilar.find((x) => x.id === y.cagriId);
+    return `<tr>
+      <td>${y.foto ? `<img data-yfoto="${y.id}" alt="Yardım fotoğrafı" title="Büyütmek için tıkla" src="data:image/jpeg;base64,${esc(y.foto)}" style="width:72px;height:72px;object-fit:cover;border-radius:8px;cursor:zoom-in">` : "—"}</td>
+      <td><b>${esc(y.ad)}</b><small>Tel: ${esc(y.telefon)}</small><small>Katılım: ${tarihYaz(y.tarih)}</small></td>
+      <td>${esc(y.cagriBaslik)}<small>Gönüllü: ${esc(c ? c.ustlenenAd : "—")} · Çağrı: ${esc(c ? (DURUMLAR[c.durum] || c.durum) : "silinmiş")}</small>${y.aciklama ? `<small>“${esc(y.aciklama)}”</small>` : ""}</td>
+      <td><span class="pill ${y.durum === "onaylandi" ? "cozuldu" : y.durum === "onay_bekliyor" ? "onay_bekliyor" : "bekliyor"}">${esc(YARDIM_DURUM[y.durum] || y.durum)}</span>${y.durum === "onaylandi" ? `<small>+${y.puan || 0} puan</small>` : ""}</td>
+      <td><div class="actions">${y.durum === "onay_bekliyor" ? `<button class="btn small primary" data-yinc="${y.id}">İncele ve onayla</button>` : ""}</div></td>
+    </tr>`;
+  }).join("");
+  $("#icerik").innerHTML = `<h2>Yardım onayları</h2>
+    <p class="sub">Gönüllünün “yardıma açık” işaretlediği çağrılara katılan kullanıcılar. Çağrı çözülünce fotoğraf ve açıklama gönderirler; onaylarsan ${YARDIM_PUANI} puan kazanırlar.</p>
+    <div class="table-wrap">${sirali.length ? `<table><thead><tr><th>Fotoğraf</th><th>Yardımcı</th><th>Çağrı</th><th>Durum</th><th></th></tr></thead><tbody>${satirlar}</tbody></table>` : '<div class="empty">Henüz yardıma katılan yok.</div>'}</div>`;
+}
+function yardimIncele(id) {
+  const y = yardimlar.find((x) => x.id === id);
+  if (!y) return;
+  dlg.innerHTML = `
+    <h3 style="margin:0 0 4px">${esc(y.ad)} · ${esc(y.cagriBaslik)}</h3>
+    <p class="sub" style="margin-bottom:8px">Gönderim: ${tarihYaz(y.gonderimTarih)} · Tel: ${esc(y.telefon)}</p>
+    ${y.foto ? `<img alt="Yardım fotoğrafı" src="data:image/jpeg;base64,${esc(y.foto)}">` : '<p class="sub">Fotoğraf eklenmemiş.</p>'}
+    <p>${esc(y.aciklama)}</p>
+    <label for="yPuan">Verilecek puan</label>
+    <input type="number" id="yPuan" min="1" max="20" value="${YARDIM_PUANI}">
+    <label for="redNotu">Reddedersen not (isteğe bağlı)</label>
+    <input type="search" id="redNotu" placeholder="Neden reddedildi?">
+    <div class="actions" style="margin-top:14px">
+      <button class="btn primary" data-ydonay="${y.id}">Onayla ve puan ver</button>
+      <button class="btn danger" data-ydred="${y.id}">Reddet</button>
+      <button class="btn" data-kapat>Vazgeç</button>
+    </div>`;
+  dlg.showModal();
+}
+async function yardimOnayla(id, puan) {
+  const y = yardimlar.find((x) => x.id === id);
+  if (!y) return;
+  const g = await getDoc(doc(db, "gonulluler", y.uid));
+  const batch = writeBatch(db);
+  batch.update(doc(db, "yardimlar", id), { durum: "onaylandi", puan, onayTarih: serverTimestamp(), redNotu: deleteField() });
+  batch.update(doc(db, "users", y.uid), { puan: increment(puan) });
+  // Yardımcı gönüllüyse sıralamadaki puanı da artar
+  if (g.exists()) batch.update(doc(db, "gonulluler", y.uid), { puan: increment(puan) });
+  bildirimEkle(batch, y.uid, "Yardımın onaylandı", `“${y.cagriBaslik}” çağrısındaki yardımın için ${puan} puan kazandın. Teşekkürler!`, "onay", { cagriId: y.cagriId });
+  kayitEkle(batch, "onay", "yardim", id, `${y.ad} yardımı onaylandı (+${puan} puan) · ${y.cagriBaslik}`);
+  await batch.commit();
+}
+async function yardimReddet(id, not) {
+  const y = yardimlar.find((x) => x.id === id);
+  if (!y) return;
+  const batch = writeBatch(db);
+  batch.update(doc(db, "yardimlar", id), { durum: "reddedildi", redNotu: not });
+  bildirimEkle(batch, y.uid, "Yardımın için düzeltme istendi", `“${y.cagriBaslik}”: ${not}`, "red", { cagriId: y.cagriId });
+  kayitEkle(batch, "red", "yardim", id, `${y.ad} yardımı reddedildi · ${y.cagriBaslik}`, { not });
+  await batch.commit();
+}
+
+$("#icerik").addEventListener("click", async (e) => {
+  const yf = e.target.closest("img[data-yfoto]");
+  if (yf) {
+    const y = yardimlar.find((x) => x.id === yf.dataset.yfoto);
+    if (y && y.foto) { dlg.innerHTML = `<img alt="Yardım fotoğrafı" src="data:image/jpeg;base64,${esc(y.foto)}" style="max-height:78vh;margin:0 auto">`; dlg.showModal(); }
+    return;
+  }
+  const b = e.target.closest("button");
+  if (!b) return;
+  try {
+    if (b.dataset.yinc) {
+      yardimIncele(b.dataset.yinc);
+    } else if (b.dataset.bonay) {
+      await basvuruOnayla(b.dataset.bonay);
+    } else if (b.dataset.bred) {
+      const not = prompt("Red nedeni (isteğe bağlı):");
+      if (not !== null) await basvuruReddet(b.dataset.bred, not);
+    } else if (b.dataset.byas) {
+      const not = prompt("Yasaklama nedeni (isteğe bağlı):");
+      if (not !== null) await basvuruYasakla(b.dataset.byas, not);
+    } else if (b.dataset.binc) {
+      basvuruIncele(b.dataset.binc);
+    } else if (b.dataset.dac) {
+      destekAc(b.dataset.dac);
+    } else if (b.dataset.rdetay) {
+      await raporDetay(b.dataset.rdetay);
+    } else if (b.dataset.rkapat) {
+      await updateDoc(doc(db, "raporlar", b.dataset.rkapat), { durum: "kapali" });
+    } else if (b.dataset.rsil) {
+      const r = raporlar.find((x) => x.id === b.dataset.rsil);
+      if (r && confirm("Bildirilen çağrı kalıcı olarak silinsin mi?")) await raporluCagriSil(r);
+    }
+  } catch (err) {
+    alert("İşlem yapılamadı: " + (err.code || err.message));
+  }
+});
+
+/* Görev süreleri: kalan süreyi görme, ek süre verme */
+function tarihSaat(ms) {
+  return new Date(ms).toLocaleString("tr-TR", { dateStyle: "short", timeStyle: "short" });
+}
+// datetime-local kutusu için yerel saat biçimi (YYYY-MM-DDTHH:MM)
+function yerelGirdi(ms) {
+  const d = new Date(ms), iki = (n) => String(n).padStart(2, "0");
+  return `${d.getFullYear()}-${iki(d.getMonth() + 1)}-${iki(d.getDate())}T${iki(d.getHours())}:${iki(d.getMinutes())}`;
+}
+function sureCiz() {
+  const gorevler = cagrilar.filter((c) => c.durum === "ilgileniliyor" && c.ustlenenId && gorevBitis(c))
+    .sort((a, b) => gorevBitis(a) - gorevBitis(b));
+  const talepler = destekler.filter((d) => d.konu === "Ek süre talebi" && d.durum !== "kapali");
+  const satirlar = gorevler.map((c) => {
+    const kalan = gorevBitis(c) - Date.now();
+    const u = kullanicilar.find((x) => x.id === c.ustlenenId);
+    const renk = kalan < 3 * 3600e3 ? "color:var(--danger);font-weight:700" : "font-weight:700";
+    return `<tr>
+      <td><b>${esc(c.baslik)}</b><small>${esc(c.kategori || "")}</small></td>
+      <td><b>${esc(c.ustlenenAd || (u && (u.gorunenAd || u.ad)) || "—")}</b>${u && u.telefon ? `<small>Tel: ${esc(u.telefon)}</small>` : ""}</td>
+      <td>${tarihYaz(c.ustlenmeTarih)}</td>
+      <td>${tarihSaat(gorevBitis(c))}${c.gorevBitis ? `<small><span class="pill onay_bekliyor">Süre değiştirildi</span></small>${c.ekSureNotu ? `<small>“${esc(c.ekSureNotu)}”</small>` : ""}` : "<small>Standart 24 saat</small>"}</td>
+      <td><span style="${renk}">${kalanSure(kalan)}</span></td>
+      <td><div class="actions">
+        <button class="btn small" data-ekle="${c.id}" data-saat="6">+6 sa</button>
+        <button class="btn small" data-ekle="${c.id}" data-saat="24">+24 sa</button>
+        <button class="btn small primary" data-sduzenle="${c.id}">Süreyi düzenle</button>
+      </div></td>
+    </tr>`;
+  }).join("");
+  $("#icerik").innerHTML = `<h2>Görev süreleri</h2>
+    <p class="sub">Gönüllülerin üstlendiği görevler ve kalan süreleri (en az kalan üstte). Gönüllünün talebi üzerine ek süre verebilir ya da son teslim zamanını değiştirebilirsin; gönüllüye bildirim gider. Süre dolan görevde gönüllülük feshedilir.</p>
+    ${talepler.length ? `<div class="kutu" style="border:1px solid var(--line);border-radius:10px;padding:10px 14px;margin-bottom:14px">
+      <b>${talepler.length} açık ek süre talebi var.</b>
+      ${talepler.map((d) => `<small>${esc(d.kullaniciAd || d.ad || "")} · ${esc(d.sonMesaj || d.mesaj || "")}</small>`).join("")}
+      <div style="margin-top:6px"><button class="btn small" data-destege>Destek sayfasında aç</button></div></div>` : ""}
+    <div class="table-wrap">${gorevler.length ? `<table><thead><tr><th>Çağrı</th><th>Gönüllü</th><th>Üstlenme</th><th>Son teslim</th><th>Kalan</th><th></th></tr></thead><tbody>${satirlar}</tbody></table>` : '<div class="empty">Şu anda süresi işleyen görev yok.</div>'}</div>`;
+}
+function sureDuzenle(id) {
+  const c = cagrilar.find((x) => x.id === id);
+  if (!c) return;
+  dlg.innerHTML = `
+    <h3 style="margin:0 0 4px">Görev süresini düzenle</h3>
+    <p class="sub" style="margin-bottom:8px">${esc(c.baslik)} · Gönüllü: ${esc(c.ustlenenAd || "—")}<br>Şu anki son teslim: <b>${tarihSaat(gorevBitis(c))}</b> (${kalanSure(gorevBitis(c) - Date.now())})</p>
+    <label for="yeniBitis">Yeni son teslim zamanı</label>
+    <input type="datetime-local" id="yeniBitis" value="${yerelGirdi(gorevBitis(c))}">
+    <label for="ekSureNot">Gönüllüye not (isteğe bağlı)</label>
+    <input type="text" id="ekSureNot" maxlength="150" placeholder="Örn. Eczane kapalı olduğu için 1 gün ek süre verildi">
+    <div class="actions" style="margin-top:14px">
+      <button class="btn primary" data-skaydet="${c.id}">Kaydet ve bildir</button>
+      ${c.gorevBitis ? `<button class="btn" data-ssifirla="${c.id}">Standart 24 saate dön</button>` : ""}
+      <button class="btn" data-kapat>Vazgeç</button>
+    </div>`;
+  dlg.showModal();
+}
+// Son teslimi kaydeder ve gönüllüye bildirim gönderir. bitisMs null ise standart 24 saate döner.
+async function sureKaydet(id, bitisMs, not) {
+  const c = cagrilar.find((x) => x.id === id);
+  if (!c || c.durum !== "ilgileniliyor") { alert("Bu görev artık süre işleyen bir görev değil."); return false; }
+  const yeni = bitisMs ?? (c.ustlenmeTarih?.toMillis?.() || 0) + GOREV_SURESI_MS;
+  if (yeni < Date.now() + 5 * 60e3) {
+    alert(bitisMs == null
+      ? "Standart 24 saat zaten dolmuş; geri dönülürse gönüllülük hemen feshedilir. Bunun yerine ileri bir tarih seç."
+      : "Son teslim zamanı en az 5 dakika sonrası olmalı.");
+    return false;
+  }
+  const batch = writeBatch(db);
+  batch.update(doc(db, "cagrilar", id), bitisMs == null
+    ? { gorevBitis: deleteField(), ekSureNotu: deleteField() }
+    : { gorevBitis: Timestamp.fromMillis(bitisMs), ekSureNotu: not || deleteField(), ekSureTarih: serverTimestamp(), ekSureVeren: benimId });
+  bildirimEkle(batch, c.ustlenenId, "Görev süren güncellendi",
+    `“${c.baslik}” için yeni son teslim: ${tarihSaat(yeni)}.${not ? " Not: " + not : ""}`, "bilgi", { cagriId: id });
+  kayitEkle(batch, "sure", "cagri", id, `“${c.baslik}” görev süresi değiştirildi`, {
+    eski: { sonTeslim: tarihSaat(gorevBitis(c)) }, yeni: { sonTeslim: tarihSaat(yeni) }, not,
+  });
+  await batch.commit();
+  return true;
+}
+$("#icerik").addEventListener("click", async (e) => {
+  const b = e.target.closest("button");
+  if (!b || gorunum !== "sureler") return;
+  try {
+    if (b.dataset.ekle) {
+      const c = cagrilar.find((x) => x.id === b.dataset.ekle);
+      const saat = Number(b.dataset.saat);
+      // Süre dolmamışsa mevcut son teslime, dolmuşsa şu andan itibaren eklenir
+      const yeni = Math.max(gorevBitis(c), Date.now()) + saat * 3600e3;
+      if (confirm(`“${c.baslik}” görevine ${saat} saat ek süre verilsin mi?\nYeni son teslim: ${tarihSaat(yeni)}`))
+        await sureKaydet(c.id, yeni, `${saat} saat ek süre verildi.`);
+    } else if (b.dataset.sduzenle) {
+      sureDuzenle(b.dataset.sduzenle);
+    } else if (b.hasAttribute("data-destege")) {
+      gorunum = "destek"; ciz();
+    }
+  } catch (err) {
+    alert("Kaydedilemedi: " + (err.code || err.message));
+  }
+});
+dlg.addEventListener("click", async (e) => {
+  const b = e.target.closest("button");
+  if (!b) return;
+  try {
+    if (b.dataset.skaydet) {
+      const v = $("#yeniBitis").value;
+      const ms = v ? new Date(v).getTime() : NaN;
+      if (!Number.isFinite(ms)) { alert("Geçerli bir tarih ve saat seç."); return; }
+      if (await sureKaydet(b.dataset.skaydet, ms, $("#ekSureNot").value.trim())) dlg.close();
+    } else if (b.dataset.ssifirla) {
+      if (await sureKaydet(b.dataset.ssifirla, null, "")) dlg.close();
+    }
+  } catch (err) {
+    alert("Kaydedilemedi: " + (err.code || err.message));
+  }
+});
+
+/* Yayın onayı: yeni çağrılar yönetici onayından sonra ana sayfada yayınlanır */
+function yayinCiz() {
+  const tarihMs = (c) => c.duzenlemeTarih?.toMillis?.() || c.tarih?.toMillis?.() || 0;
+  const bekleyen = cagrilar.filter((c) => c.durum === "inceleme").sort((a, b) => tarihMs(a) - tarihMs(b));
+  const reddedilen = cagrilar.filter((c) => c.durum === "yayin_red").sort((a, b) => tarihMs(b) - tarihMs(a));
+  const satir = (c, islem) => `<tr>
+      <td>${c.foto ? `<img data-cfoto="${c.id}" alt="Çağrı fotoğrafı" title="Büyütmek için tıkla" src="data:image/jpeg;base64,${esc(c.foto)}" style="width:84px;height:84px;object-fit:cover;border-radius:8px;cursor:zoom-in">` : '<small>Fotoğraf yok</small>'}</td>
+      <td><b>${esc(c.baslik)}</b>${c.aciliyet === "acil" ? ' <span class="acil">Acil</span>' : ""}<small>${esc(c.kategori)}</small><small>${esc(c.aciklama)}</small></td>
+      <td>${esc(c.adres)}${c.lat != null && c.lng != null ? `<small><a href="https://www.openstreetmap.org/?mlat=${encodeURIComponent(c.lat)}&mlon=${encodeURIComponent(c.lng)}#map=17/${encodeURIComponent(c.lat)}/${encodeURIComponent(c.lng)}" target="_blank" rel="noopener">Haritada aç</a></small>` : ""}</td>
+      <td>${esc(c.olusturanAd)}<small>Açılış: ${tarihYaz(c.tarih)}</small>${c.duzenlemeTarih ? `<small>Düzenleme: ${tarihYaz(c.duzenlemeTarih)}</small>` : ""}</td>
+      <td>${islem}</td>
+    </tr>`;
+  const bas = "<thead><tr><th>Fotoğraf</th><th>Çağrı</th><th>Adres</th><th>Açan</th><th></th></tr></thead>";
+  $("#icerik").innerHTML = `<h2>Yayın onayı</h2>
+    <p class="sub">Kullanıcıların açtığı ya da düzenlediği çağrılar ana sayfaya düşmeden önce burada incelenir. Yayınladığın çağrı herkese görünür ve gönüllüler üstlenebilir; reddettiğin çağrıyı sadece sahibi görür, notunu okuyup düzenleyerek yeniden gönderebilir.</p>
+    <div class="table-wrap">${bekleyen.length ? `<table>${bas}<tbody>${bekleyen.map((c) => satir(c, `<div class="actions">
+        <button class="btn small primary" data-yayinla="${c.id}">Yayınla</button>
+        <button class="btn small danger" data-yred="${c.id}">Reddet</button>
+        <button class="btn small" data-sil="${c.id}">Sil</button></div>`)).join("")}</tbody></table>` : '<div class="empty">Yayın onayı bekleyen çağrı yok.</div>'}</div>
+    ${reddedilen.length ? `<h3 style="margin:22px 0 6px">Yayınlanmayan çağrılar</h3>
+    <p class="sub">Sahibi düzenleyip yeniden gönderirse yukarıdaki listeye düşer.</p>
+    <div class="table-wrap"><table>${bas}<tbody>${reddedilen.map((c) => satir(c, `<span class="pill yayin_red">Yayınlanmadı</span>${c.redNotu ? `<small>Not: ${esc(c.redNotu)}</small>` : ""}<small>${tarihYaz(c.redTarih)}</small>`)).join("")}</tbody></table></div>` : ""}`;
+}
+async function cagriYayinla(id) {
+  const c = cagrilar.find((x) => x.id === id);
+  if (!c || c.durum !== "inceleme") return;
+  const batch = writeBatch(db);
+  batch.update(doc(db, "cagrilar", id), { durum: "bekliyor", yayinTarih: serverTimestamp(), yayinlayan: benimId, redNotu: deleteField() });
+  bildirimEkle(batch, c.olusturanId, "Çağrın yayınlandı", `“${c.baslik}” çağrın yönetici onayından geçti ve ana sayfada yayınlandı. Gönüllüler artık görebilir.`, "bilgi", { cagriId: id });
+  kayitEkle(batch, "yayin", "cagri", id, `“${c.baslik}” yayınlandı`);
+  await batch.commit();
+}
+async function cagriYayinReddet(id, not) {
+  const c = cagrilar.find((x) => x.id === id);
+  if (!c || c.durum !== "inceleme") return;
+  const batch = writeBatch(db);
+  batch.update(doc(db, "cagrilar", id), { durum: "yayin_red", redNotu: not || "Çağrı yayın kurallarına uygun bulunmadı.", redTarih: serverTimestamp() });
+  bildirimEkle(batch, c.olusturanId, "Çağrın yayınlanmadı",
+    `“${c.baslik}”: ${not || "Çağrı yayın kurallarına uygun bulunmadı."} Düzenleyip yeniden gönderebilirsin.`, "red", { cagriId: id });
+  kayitEkle(batch, "red", "cagri", id, `“${c.baslik}” yayınlanmadı`, { not });
+  await batch.commit();
+}
+$("#icerik").addEventListener("click", async (e) => {
+  if (gorunum !== "yayin") return;
+  const f = e.target.closest("img[data-cfoto]");
+  if (f) {
+    const c = cagrilar.find((x) => x.id === f.dataset.cfoto);
+    if (c && c.foto) { dlg.innerHTML = `<img alt="Çağrı fotoğrafı" src="data:image/jpeg;base64,${esc(c.foto)}" style="max-height:78vh;margin:0 auto">`; dlg.showModal(); }
+    return;
+  }
+  const b = e.target.closest("button");
+  if (!b) return;
+  try {
+    if (b.dataset.yayinla) {
+      const c = cagrilar.find((x) => x.id === b.dataset.yayinla);
+      if (c && confirm(`“${c.baslik}” ana sayfada yayınlansın mı?`)) await cagriYayinla(c.id);
+    } else if (b.dataset.yred) {
+      const not = prompt("Neden yayınlanmıyor? (çağrı sahibine gider)");
+      if (not !== null) await cagriYayinReddet(b.dataset.yred, not.trim());
+    }
+  } catch (err) {
+    alert("Kaydedilemedi: " + (err.code || err.message));
+  }
+});
+// Çağrı yorumları penceresi (dlg tanımlandıktan sonra bağlanır)
+dlg.addEventListener("close", () => { acikYorumCagri = null; });
+dlg.addEventListener("click", async (e) => {
+  const b = e.target.closest("button[data-cysil]");
+  if (!b) return;
+  const y = yorumlarTum.find((x) => x.id === b.dataset.cysil);
+  if (!confirm(`${y ? (y.yazanAd || "Kullanıcı") + " adlı kişinin yorumu" : "Yorum"} kalıcı olarak silinsin mi?`)) return;
+  b.disabled = true;
+  try { await yorumSilKayitli(b.dataset.cysil, "Yönetici panelden sildi (çağrı yorumları)"); }
+  catch (err) { b.disabled = false; alert("Silinemedi: " + (err.code || err.message)); }
+});
+</script>
+</body>
+</html>

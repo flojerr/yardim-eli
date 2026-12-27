@@ -1,0 +1,415 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function girisli() { return request.auth != null; }
+    function benim(uid) { return girisli() && request.auth.uid == uid; }
+    function profil() {
+      return get(/databases/$(database)/documents/users/$(request.auth.uid)).data;
+    }
+    function yonetici() { return girisli() && profil().rol == 'yonetici'; }
+    function yasakli() { return profil().get('yasakli', false) == true; }
+    // Onaylı hesap: e-postasını doğrulamış ya da yönetici onaylamış. Alanı olmayan eski hesaplar onaylı sayılır.
+    function hesapOnayli() {
+      return girisli() && (profil().rol == 'yonetici' || profil().get('hesapOnayli', true) == true);
+    }
+    function onayliGonullu() {
+      return girisli() && profil().rol == 'gonullu' && profil().onayli == true && hesapOnayli();
+    }
+    function cagri(cid) { return get(/databases/$(database)/documents/cagrilar/$(cid)).data; }
+    // Görev süresi doldu mu? Yönetici süre verdiyse gorevBitis, yoksa üstlenmeden itibaren 24 saat
+    function gorevSuresiDoldu(c) {
+      return (c.get('gorevBitis', null) == null && c.get('ustlenmeTarih', request.time) < request.time - duration.value(24, 'h'))
+        || (c.get('gorevBitis', null) != null && c.gorevBitis < request.time);
+    }
+
+    // Özel kullanıcı bilgileri (telefon, e-posta). Sadece kişi ve yönetici okur.
+    match /users/{uid} {
+      allow read: if benim(uid) || yonetici();
+      allow create: if benim(uid)
+        && request.resource.data.rol == 'ihbarci'
+        && request.resource.data.puan == 0
+        && request.resource.data.onayli == true
+        // Yeni hesap onaysız başlar; e-posta doğrulanınca kullanıcı kendisi açar
+        && request.resource.data.hesapOnayli == false;
+      allow update: if yonetici()
+        || (benim(uid) && request.resource.data.diff(resource.data).affectedKeys()
+              .hasOnly(['soyadGizli', 'gorunenAd', 'telefon', 'avatar']))
+        // E-postasını doğrulayan kullanıcı hesabını onaylar (yönetici onayı kaldırdıysa yapamaz)
+        || (benim(uid) && request.auth.token.email_verified == true
+            && resource.data.get('hesapOnayKaldirildi', false) == false
+            && request.resource.data.hesapOnayli == true
+            && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['hesapOnayli', 'hesapOnayTarih']))
+        // Çağrı açarken son çağrı zamanı (sadece sunucu saati yazılabilir)
+        || (benim(uid) && request.resource.data.sonCagriTarih == request.time
+            && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['sonCagriTarih']))
+        // Numarası olmayan hesap kendi numarasını alır
+        || (benim(uid) && (!('kimlik' in resource.data) || resource.data.kimlik.size() == 6)
+            && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['kimlik'])
+            && request.resource.data.kimlik.matches('[0-9]{8}'))
+        // Üstlenilen çağrıyı bırakma: -10 puan, bırakma sayısı +1
+        || (benim(uid) && resource.data.rol == 'gonullu'
+            && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['puan', 'birakma'])
+            && request.resource.data.puan == resource.data.puan - 10
+            && request.resource.data.get('birakma', 0) == resource.data.get('birakma', 0) + 1
+            && request.resource.data.get('birakma', 0) < 3)
+        // 24 saatlik görev süresi dolan gönüllü kendi gönüllülüğünü fesheder (süre sunucu saatiyle denetlenir)
+        || (benim(uid) && resource.data.rol == 'gonullu'
+            && request.resource.data.diff(resource.data).affectedKeys()
+                 .hasOnly(['rol', 'birakma', 'fesihSayisi', 'fesihTarih', 'fesihSebep', 'fesihCagriId'])
+            && request.resource.data.rol == 'ihbarci'
+            && request.resource.data.get('birakma', 0) == 0
+            && request.resource.data.fesihSayisi == resource.data.get('fesihSayisi', 0) + 1
+            && cagri(request.resource.data.fesihCagriId).get('ustlenenId', '') == uid
+            && cagri(request.resource.data.fesihCagriId).durum == 'ilgileniliyor'
+            && gorevSuresiDoldu(cagri(request.resource.data.fesihCagriId)))
+        // 3. bırakış: ceza + gönüllülük feshi
+        || (benim(uid) && resource.data.rol == 'gonullu'
+            && request.resource.data.diff(resource.data).affectedKeys()
+                 .hasOnly(['puan', 'birakma', 'rol', 'fesihSayisi', 'fesihTarih', 'fesihSebep'])
+            && request.resource.data.puan == resource.data.puan - 10
+            && resource.data.get('birakma', 0) == 2
+            && request.resource.data.birakma == 0
+            && request.resource.data.rol == 'ihbarci'
+            && request.resource.data.fesihSayisi == resource.data.get('fesihSayisi', 0) + 1);
+      allow delete: if yonetici();
+    }
+
+    // Herkese açık gönüllü profili (sıralama için)
+    match /gonulluler/{uid} {
+      allow read: if girisli();
+      allow create: if yonetici()
+        || (benim(uid) && request.resource.data.puan == 0 && request.resource.data.cozulen == 0);
+      allow update: if yonetici()
+        || (benim(uid) && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['ad', 'avatar']))
+        // Çağrı bırakma cezası
+        || (benim(uid) && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['puan'])
+            && request.resource.data.puan == resource.data.puan - 10)
+        || (benim(uid) && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['puan', 'aktif'])
+            && request.resource.data.puan == resource.data.puan - 10
+            && request.resource.data.aktif == false)
+        // Görev süresi aşımıyla fesih (puan değişmez)
+        || (benim(uid) && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['aktif'])
+            && request.resource.data.aktif == false);
+      allow delete: if yonetici();
+    }
+
+    // Gönüllü başvuruları (fotoğraf, telefon, TC ve diğer bilgiler). Sadece kişi ve yönetici okur.
+    match /basvurular/{uid} {
+      allow read: if benim(uid) || yonetici();
+      allow create: if benim(uid) && request.resource.data.durum == 'bekliyor';
+      allow update: if yonetici()
+        || (benim(uid) && resource.data.durum != 'yasaklandi' && request.resource.data.durum == 'bekliyor')
+        // 3 çağrı bırakınca gönüllülük feshi
+        || (benim(uid) && resource.data.durum == 'onaylandi' && request.resource.data.durum == 'kaldirildi'
+            && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['durum', 'redNotu']));
+      allow delete: if yonetici();
+    }
+
+    // Çağrının iletişim bilgisi ve tam adresi: sadece çağrı sahibi, üstlenen gönüllü ve yönetici görür
+    match /iletisim/{id} {
+      allow read: if yonetici()
+        || benim(resource.data.sahibiId)
+        || benim(resource.data.get('ustlenenId', ''));
+      allow create: if girisli() && !yasakli() && request.resource.data.sahibiId == request.auth.uid;
+      allow delete: if yonetici() || benim(resource.data.sahibiId);
+      allow update: if yonetici()
+        // Üstlenen gönüllü çağrıyı bırakır
+        || (benim(resource.data.get('ustlenenId', '')) && request.resource.data.ustlenenId == null
+            && request.resource.data.get('ustlenenTelefon', null) == null
+            && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['ustlenenId', 'ustlenenTelefon']))
+        // Çağrı sahibi, çağrı henüz üstlenilmemişken (bekliyor) ayrıntılı adresi düzenler
+        || (benim(resource.data.sahibiId)
+            && resource.data.get('ustlenenId', null) == null
+            && exists(/databases/$(database)/documents/cagrilar/$(id))
+            && get(/databases/$(database)/documents/cagrilar/$(id)).data.durum == 'bekliyor'
+            && request.resource.data.diff(resource.data).affectedKeys()
+                 .hasOnly(['tamAdres', 'binaNo', 'kat', 'daire', 'tarif']))
+        // Onaylı gönüllü, çağrıyı gerçekten üstlendikten sonra iletişim bilgisine erişir
+        || (onayliGonullu()
+            && resource.data.get('ustlenenId', null) == null
+            && request.resource.data.ustlenenId == request.auth.uid
+            && get(/databases/$(database)/documents/cagrilar/$(id)).data.get('ustlenenId', null) == request.auth.uid
+            && get(/databases/$(database)/documents/cagrilar/$(id)).data.durum == 'ilgileniliyor'
+            && request.resource.data.diff(resource.data).affectedKeys()
+                 .hasOnly(['ustlenenId', 'ustlenenTelefon']));
+    }
+
+    // Herkese açık profil kartı (ad, fotoğraf, admin işareti). Admin işaretini kullanıcı kendi koyamaz.
+    match /profiller/{uid} {
+      allow read: if girisli();
+      allow create, update: if (benim(uid)
+        && request.resource.data.keys().hasOnly(['ad', 'avatar', 'admin'])
+        && request.resource.data.admin == (profil().rol == 'yonetici'))
+        // Yönetici panelden kullanıcının adını düzeltince profil kartını eşitler
+        || (yonetici() && request.resource.data.keys().hasOnly(['ad', 'avatar', 'admin']));
+      allow delete: if yonetici();
+    }
+
+    // Değişiklik kayıtları (silinen ve düzenlenen veriler). Sadece yönetici okur.
+    // Herkes yalnızca kendi adına, sunucu saatiyle yeni kayıt ekleyebilir;
+    // hiçbir kayıt değiştirilemez ya da silinemez (yönetici de silemez).
+    match /kayitlar/{id} {
+      allow read: if yonetici();
+      allow create: if girisli()
+        && request.resource.data.yapanId == request.auth.uid
+        && request.resource.data.tarih == request.time
+        && request.resource.data.kaynak in ['uygulama', 'panel']
+        && request.resource.data.islem is string
+        && request.resource.data.tur is string
+        && request.resource.data.keys().hasOnly(['tarih', 'kaynak', 'yapanId', 'yapanAd', 'islem', 'tur', 'hedefId', 'baslik', 'eski', 'yeni', 'not']);
+      allow update, delete: if false;
+    }
+
+    // Gönüllülük fesih kayıtları (süre aşımı ya da 3 bırakma). Silinemez; kişi kendi kaydını görür.
+    match /fesihKayitlari/{id} {
+      allow read: if yonetici() || (girisli() && resource.data.uid == request.auth.uid);
+      allow create: if yonetici()
+        || (girisli() && request.resource.data.uid == request.auth.uid
+            && request.resource.data.sebep in ['sure_asimi', 'birakma']
+            && request.resource.data.tarih == request.time);
+      allow update, delete: if yonetici();
+    }
+
+    // Yönetici uyarı kayıtları (sadece yönetici)
+    match /uyarilar/{id} {
+      allow read, write: if yonetici();
+    }
+
+    // Raporlar: çağrı, yorum ya da kullanıcı hakkında
+
+    match /raporlar/{id} {
+      allow read: if yonetici() || (girisli() && resource.data.bildirenId == request.auth.uid);
+      // Onaysız (e-postası doğrulanmamış) hesap bildirim yapamaz
+      allow create: if girisli() && hesapOnayli()
+        && request.resource.data.bildirenId == request.auth.uid
+        && (
+          (request.resource.data.get('tur', 'cagri') == 'cagri'
+            && id == request.resource.data.cagriId + '_' + request.auth.uid)
+          || (request.resource.data.get('tur', '') == 'yorum'
+            && id == 'y_' + request.resource.data.yorumId + '_' + request.auth.uid)
+          || (request.resource.data.get('tur', '') == 'kullanici'
+            && id == 'k_' + request.resource.data.hedefId + '_' + request.auth.uid)
+        );
+      allow update, delete: if yonetici();
+    }
+
+    match /destek/{id} {
+      allow read: if yonetici() || (girisli() && resource.data.kullaniciId == request.auth.uid);
+      allow create: if girisli() && request.resource.data.kullaniciId == request.auth.uid;
+      // Kullanıcı, talep kapatılmadığı sürece yeni mesaj yazabilir (sadece son mesaj bilgileri değişir)
+      allow update: if yonetici()
+        || (girisli() && resource.data.kullaniciId == request.auth.uid
+            && resource.data.get('durum', 'acik') != 'kapali'
+            && request.resource.data.diff(resource.data).affectedKeys()
+                 .hasOnly(['sonMesaj', 'sonGonderen', 'guncelleme']));
+      allow delete: if yonetici();
+
+      match /mesajlar/{mid} {
+        allow read: if yonetici()
+          || (girisli() && get(/databases/$(database)/documents/destek/$(id)).data.kullaniciId == request.auth.uid);
+        allow create: if yonetici()
+          || (girisli()
+              && get(/databases/$(database)/documents/destek/$(id)).data.kullaniciId == request.auth.uid
+              && get(/databases/$(database)/documents/destek/$(id)).data.get('durum', 'acik') != 'kapali'
+              && request.resource.data.gonderenId == request.auth.uid
+              && request.resource.data.gonderen == 'kullanici'
+              && request.resource.data.metin is string
+              && request.resource.data.metin.size() <= 500);
+        allow update, delete: if yonetici();
+      }
+    }
+
+    match /bildirimler/{id} {
+      allow read: if yonetici() || (girisli() && resource.data.hedefId == request.auth.uid);
+      allow create: if girisli() && request.resource.data.gonderenId == request.auth.uid;
+      allow update: if yonetici()
+        || (girisli() && resource.data.hedefId == request.auth.uid
+            && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['okundu']));
+      allow delete: if yonetici() || (girisli() && resource.data.hedefId == request.auth.uid);
+    }
+
+    // Kullanıcı numaraları (8 hane: 4 rastgele + AAYY). Aynı numara iki kez alınamaz.
+    match /kimlikler/{no} {
+      allow read: if girisli();
+      allow create: if girisli() && no.matches('[0-9]{8}') && request.resource.data.uid == request.auth.uid;
+      allow update: if false;
+      allow delete: if yonetici();
+    }
+
+    // Yönetici hesap sildiğinde bırakılan işaret (uygulama bunu görünce kullanıcıyı çıkarır)
+    match /silinenler/{uid} {
+      allow read: if benim(uid) || yonetici();
+      allow create, update, delete: if yonetici();
+    }
+
+    match /cagrilar/{id} {
+      // Yayın onayı: yeni çağrı 'inceleme' durumunda açılır; yönetici yayınlayınca 'bekliyor' olur.
+      // Yayınlanmamış çağrıyı ('inceleme', 'yayin_red') sadece sahibi ve yönetici görür.
+      allow read: if girisli() && (
+        resource.data.durum in ['bekliyor', 'ilgileniliyor', 'onay_bekliyor', 'cozuldu']
+        || resource.data.olusturanId == request.auth.uid
+        || resource.data.get('ustlenenId', null) == request.auth.uid
+        || yonetici());
+      allow create: if girisli() && !yasakli() && hesapOnayli()
+        && request.resource.data.olusturanId == request.auth.uid
+        && request.resource.data.durum == 'inceleme'
+        // Spam önlemi: iki çağrı arasında en az 10 dakika. Aynı işlemde son çağrı zamanı da güncellenmeli.
+        && profil().get('sonCagriTarih', timestamp.value(0)) < request.time - duration.value(10, 'm')
+        && getAfter(/databases/$(database)/documents/users/$(request.auth.uid)).data.sonCagriTarih == request.time;
+      allow update: if yonetici()
+        // Onaylı gönüllü, başkasının bekleyen çağrısını üstlenir
+        || (onayliGonullu()
+            && resource.data.olusturanId != request.auth.uid
+            && resource.data.durum == 'bekliyor'
+            && request.resource.data.durum == 'ilgileniliyor'
+            && request.resource.data.ustlenenId == request.auth.uid
+            // Üstlenme ve kural onayı anı sunucu saatiyle yazılır (24 saatlik görev süresi buradan başlar)
+            && request.resource.data.ustlenmeTarih == request.time
+            && request.resource.data.kuralOnayTarih == request.time
+            // Önceki görevden kalan ek süre taşınmaz
+            && !('gorevBitis' in request.resource.data)
+            && request.resource.data.diff(resource.data).affectedKeys()
+                 .hasOnly(['durum', 'ustlenenId', 'ustlenenAd', 'ustlenmeTarih', 'kuralOnayTarih', 'gorevBitis', 'ekSureNotu']))
+        // Üstlenen gönüllü çağrıyı bırakır (çağrı tekrar bekler)
+        || (girisli()
+            && resource.data.get('ustlenenId', null) == request.auth.uid
+            && resource.data.durum == 'ilgileniliyor'
+            && request.resource.data.durum == 'bekliyor'
+            && request.resource.data.ustlenenId == null
+            && request.resource.data.get('yardimaAcik', false) == false
+            && request.resource.data.diff(resource.data).affectedKeys()
+                 .hasOnly(['durum', 'ustlenenId', 'ustlenenAd', 'redNotu', 'yardimaAcik', 'ustlenmeTarih', 'kuralOnayTarih', 'gorevBitis', 'ekSureNotu']))
+        // Üstlenen gönüllü çağrıyı yardıma açar ya da kapatır
+        || (girisli()
+            && resource.data.get('ustlenenId', null) == request.auth.uid
+            && resource.data.durum == 'ilgileniliyor'
+            && request.resource.data.yardimaAcik is bool
+            && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['yardimaAcik']))
+        // Üstlenen gönüllü çağrıyı bitirip yönetici onayına gönderir
+        || (girisli()
+            && resource.data.get('ustlenenId', null) == request.auth.uid
+            && resource.data.durum == 'ilgileniliyor'
+            && request.resource.data.durum == 'onay_bekliyor'
+            && request.resource.data.diff(resource.data).affectedKeys()
+                 .hasOnly(['durum', 'tamamlamaFoto', 'tamamlamaAciklama', 'tamamlamaTarih', 'redNotu']))
+        // Çağrıyı açan kişi, gönüllü üstlenmeden önce çağrısını düzenler; düzenlenen çağrı yeniden yayın onayına düşer
+        || (girisli() && !yasakli()
+            && resource.data.olusturanId == request.auth.uid
+            && resource.data.durum in ['bekliyor', 'inceleme', 'yayin_red']
+            && resource.data.get('ustlenenId', null) == null
+            && request.resource.data.durum == 'inceleme'
+            && !('redNotu' in request.resource.data)
+            && request.resource.data.baslik is string && request.resource.data.baslik.size() > 0
+            && request.resource.data.duzenlemeTarih == request.time
+            && request.resource.data.diff(resource.data).affectedKeys()
+                 .hasOnly(['kategori', 'baslik', 'aciklama', 'adres', 'adresTuru', 'aciliyet', 'foto', 'lat', 'lng', 'duzenlemeTarih', 'durum', 'redNotu']))
+        // Çağrıyı açan kişi değerlendirme yaptığını işaretler
+        || (girisli()
+            && resource.data.olusturanId == request.auth.uid
+            && resource.data.durum == 'cozuldu'
+            && resource.data.get('degerlendirildi', false) == false
+            && request.resource.data.degerlendirildi == true
+            && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['degerlendirildi']));
+      // Çağrı sahibi, çağrı tamamlanmadan iptal edebilir (siler)
+      allow delete: if yonetici()
+        || (girisli() && resource.data.olusturanId == request.auth.uid
+            && resource.data.durum in ['inceleme', 'yayin_red', 'bekliyor', 'ilgileniliyor']);
+    }
+
+    function cagriSahibiMi(cid) {
+      return exists(/databases/$(database)/documents/cagrilar/$(cid))
+        && get(/databases/$(database)/documents/cagrilar/$(cid)).data.olusturanId == request.auth.uid;
+    }
+
+    // Çağrı yorumları (herkes okur ve yazar; yazan, çağrı sahibi ve yönetici siler)
+    match /yorumlar/{id} {
+      allow read: if girisli();
+      allow create: if girisli() && !yasakli() && hesapOnayli()
+        && request.resource.data.yazanId == request.auth.uid
+        && request.resource.data.metin is string
+        && request.resource.data.metin.size() > 0 && request.resource.data.metin.size() <= 300;
+      allow update: if false;
+      allow delete: if yonetici() || benim(resource.data.yazanId) || cagriSahibiMi(resource.data.cagriId);
+    }
+
+    // Yıldızlanan (takip edilen) çağrılar. Belge kimliği = çağrıId_kullanıcıId
+    match /yildizlar/{id} {
+      allow read: if girisli();
+      allow create: if girisli() && !yasakli()
+        && request.resource.data.uid == request.auth.uid
+        && id == request.resource.data.cagriId + '_' + request.auth.uid;
+      allow update: if false;
+      allow delete: if yonetici() || benim(resource.data.uid) || cagriSahibiMi(resource.data.cagriId);
+    }
+
+    // Çağrı başına tek değerlendirme (belge kimliği = çağrı kimliği)
+    match /degerlendirmeler/{id} {
+      allow read: if girisli();
+      allow create: if girisli()
+        && request.resource.data.yazanId == request.auth.uid
+        && request.resource.data.cagriId == id
+        && request.resource.data.puan is int
+        && request.resource.data.puan >= 1 && request.resource.data.puan <= 5
+        && request.resource.data.yorum.size() <= 300
+        && get(/databases/$(database)/documents/cagrilar/$(id)).data.olusturanId == request.auth.uid
+        && get(/databases/$(database)/documents/cagrilar/$(id)).data.durum == 'cozuldu'
+        && get(/databases/$(database)/documents/cagrilar/$(id)).data.ustlenenId == request.resource.data.gonulluId;
+      allow update: if false;
+      allow delete: if yonetici();
+    }
+
+    // Yardıma açık çağrılara katılanlar. Belge kimliği = çağrıId_kullanıcıId
+    // Yardımcı, çağrıyı üstlenen gönüllü, çağrı sahibi ve yönetici okur.
+    match /yardimlar/{id} {
+      // resource == null: kullanıcı henüz katılmadığı çağrıda kendi kaydının olmadığını görebilsin
+      allow read: if yonetici() || resource == null
+        || benim(resource.data.uid)
+        || benim(resource.data.gonulluId)
+        || benim(resource.data.sahibiId);
+      // Sadece yardıma açık ve ilgilenilen çağrıya, onaylı hesapla, kendi adına katılınır
+      allow create: if girisli() && !yasakli() && hesapOnayli()
+        && request.resource.data.uid == request.auth.uid
+        && id == request.resource.data.cagriId + '_' + request.auth.uid
+        && request.resource.data.durum == 'katildi'
+        && request.resource.data.keys().hasOnly(
+             ['cagriId', 'cagriBaslik', 'uid', 'ad', 'telefon', 'gonulluId', 'sahibiId', 'durum', 'tarih', 'kuralOnayTarih'])
+        && cagri(request.resource.data.cagriId).durum == 'ilgileniliyor'
+        && cagri(request.resource.data.cagriId).get('yardimaAcik', false) == true
+        && cagri(request.resource.data.cagriId).ustlenenId == request.resource.data.gonulluId
+        && cagri(request.resource.data.cagriId).olusturanId == request.resource.data.sahibiId
+        && request.resource.data.gonulluId != request.auth.uid
+        && request.resource.data.sahibiId != request.auth.uid;
+      // Çağrı çözülünce yardımcı fotoğraf ve açıklamasını onaya gönderir; puanı sadece yönetici verir
+      allow update: if yonetici()
+        || (benim(resource.data.uid)
+            && resource.data.durum in ['katildi', 'reddedildi']
+            && request.resource.data.durum == 'onay_bekliyor'
+            && request.resource.data.diff(resource.data).affectedKeys()
+                 .hasOnly(['durum', 'foto', 'aciklama', 'gonderimTarih', 'redNotu'])
+            && request.resource.data.foto is string && request.resource.data.foto.size() < 420000
+            && request.resource.data.aciklama is string && request.resource.data.aciklama.size() <= 500
+            && cagri(resource.data.cagriId).durum == 'cozuldu');
+      // Yardımcı vazgeçer; gönüllü bırakınca ya da sahibi iptal edince katılımlar silinir
+      allow delete: if yonetici()
+        || (resource.data.durum == 'katildi'
+            && (benim(resource.data.uid) || benim(resource.data.gonulluId) || benim(resource.data.sahibiId)));
+    }
+
+    // Yardıma açık çağrıda gönüllünün iletişim bilgisi. Belge kimliği = çağrı kimliği.
+    // Gönüllü, katılan yardımcılar ve yönetici okur.
+    match /yardimIletisim/{id} {
+      allow read: if yonetici()
+        || benim(resource.data.gonulluId)
+        || exists(/databases/$(database)/documents/yardimlar/$(id + '_' + request.auth.uid));
+      allow create, update: if girisli()
+        && request.resource.data.gonulluId == request.auth.uid
+        && request.resource.data.cagriId == id
+        && cagri(id).get('ustlenenId', null) == request.auth.uid
+        && cagri(id).durum == 'ilgileniliyor';
+      // Silinecek kayıt yoksa (hiç açılmamışsa) işlem engellenmesin
+      allow delete: if yonetici() || resource == null
+        || benim(resource.data.gonulluId) || cagriSahibiMi(id);
+    }
+  }
+}

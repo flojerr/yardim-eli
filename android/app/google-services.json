@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "397178784949",
+    "project_id": "yardim-eli-e8c65",
+    "storage_bucket": "yardim-eli-e8c65.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:397178784949:android:6e58ece11feafd9d2282fc",
+        "android_client_info": {
+          "package_name": "com.example.yardim_eli"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyDXKOuWriHhmsCKT9cv4QKoOPVhXK-euI0"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
