@@ -220,9 +220,63 @@ service cloud.firestore {
       }
     }
 
+    // Metinler lib/ altındaki Bildirim.gonder ve Bildirim.yildizlilara çağrılarıyla aynı olmalı
+    function bildirimGecerli(b) {
+      return b.keys().hasOnly(['hedefId', 'baslik', 'mesaj', 'tur', 'cagriId', 'destekId', 'okundu', 'gonderenId', 'tarih'])
+        && b.hedefId is string && b.baslik is string && b.mesaj is string && b.mesaj.size() <= 700
+        && b.okundu == false && b.destekId == null && b.tarih == request.time
+        && (b.cagriId == null ? cagrisizBildirim(b) : cagriBildirimi(b, cagri(b.cagriId)));
+    }
+    // Çağrı silinirken ya da silindikten sonra gönderilenler
+    function cagrisizBildirim(b) {
+      return (b.tur == 'iptal' && b.baslik in ['Çağrı iptal edildi', 'Yardım ettiğin çağrı iptal edildi']
+          && b.mesaj.matches('“.{0,120}” çağrısı sahibi tarafından iptal edildi[.]'))
+        || (b.tur == 'birakildi' && b.baslik == 'Yardım ettiğin çağrı yeniden açıldı'
+          && b.mesaj == 'Görev süresi dolduğu için yardım kaydın kaldırıldı.');
+    }
+    function cagriBildirimi(b, c) {
+      let ben = request.auth.uid;
+      let ad = '“' + c.get('baslik', '') + '”';
+      let sahibine = b.hedefId == c.olusturanId;
+      let ustlenenim = c.get('ustlenenId', null) == ben;
+      return (b.tur == 'tamamlandi' && sahibine && ustlenenim && b.baslik == 'Çağrın tamamlandı'
+          && b.mesaj == 'Yardım sever işi bitirdi, yönetici onayı bekleniyor.')
+        || (b.tur == 'ustlenildi' && ustlenenim
+          && ((sahibine && b.baslik == 'Çağrın üstlenildi'
+                && b.mesaj == c.ustlenenAd + ' ' + ad + ' çağrını üstlendi.')
+            || (b.baslik == 'Takip ettiğin çağrı üstlenildi'
+                && b.mesaj == ad + ' çağrısını ' + c.ustlenenAd + ' üstlendi.' && takipEdiyor(b))))
+        || (b.tur == 'birakildi'
+          && ((sahibine && b.baslik == 'Gönüllü çağrını bıraktı'
+                && b.mesaj == ad + ' çağrın yeniden bekleme listesinde.')
+            || (sahibine && b.baslik == 'Çağrın yeniden bekliyor'
+                && b.mesaj == ad + ' çağrısı 24 saat içinde tamamlanmadığı için yeniden açıldı.')
+            || (b.baslik == 'Yardım ettiğin çağrı bırakıldı'
+                && b.mesaj == 'Gönüllü ' + ad + ' çağrısını bıraktı, yardım kaydın kaldırıldı.')
+            || (b.baslik == 'Takip ettiğin çağrı yeniden bekliyor'
+                && b.mesaj == 'Gönüllü ' + ad + ' çağrısını bıraktı.' && takipEdiyor(b))))
+        || (b.tur == 'iptal' && c.olusturanId == ben && b.baslik == 'Takip ettiğin çağrı iptal edildi'
+          && b.mesaj == ad + ' çağrısı iptal edildi.' && takipEdiyor(b))
+        || (b.tur == 'yardim'
+          && ((b.baslik == 'Çağrına yardımcı katıldı' && b.hedefId == c.get('ustlenenId', null)
+                && b.mesaj == profil().get('gorunenAd', profil().get('ad', '')) + ' ' + ad + ' çağrısında sana yardım etmek istiyor.'
+                && exists(/databases/$(database)/documents/yardimlar/$(b.cagriId + '_' + ben)))
+            || (ustlenenim && b.baslik == 'Takip ettiğin çağrı yardım arıyor'
+                && b.mesaj == ad + ' çağrısındaki gönüllü destek istiyor.' && takipEdiyor(b))))
+        // Yorum metni serbesttir; başlık ve alıcı denetlenir
+        || (b.tur == 'yorum'
+          && ((b.baslik == 'Yorumuna cevap geldi' && c.olusturanId is string)
+            || (b.baslik == 'Çağrına yorum yapıldı' && (sahibine || b.hedefId == c.get('ustlenenId', null)))
+            || (b.baslik == 'Takip ettiğin çağrıya yorum yapıldı' && takipEdiyor(b))));
+    }
+    function takipEdiyor(b) {
+      return exists(/databases/$(database)/documents/yildizlar/$(b.cagriId + '_' + b.hedefId));
+    }
     match /bildirimler/{id} {
       allow read: if yonetici() || (girisli() && resource.data.hedefId == request.auth.uid);
-      allow create: if girisli() && request.resource.data.gonderenId == request.auth.uid;
+      // Yönetici serbest yazar; kullanıcı sadece uygulamanın kendi bildirimlerini gönderebilir
+      allow create: if girisli() && request.resource.data.gonderenId == request.auth.uid
+        && (yonetici() || (!yasakli() && hesapOnayli() && bildirimGecerli(request.resource.data)));
       allow update: if yonetici()
         || (girisli() && resource.data.hedefId == request.auth.uid
             && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['okundu']));
